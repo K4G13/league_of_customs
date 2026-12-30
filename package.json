@@ -1,0 +1,12 @@
+{
+  "name": "customy-5v5",
+  "private": true,
+  "scripts": {
+    "build": "npm install --prefix client && npm run build --prefix client",
+    "start": "node --env-file=.env server.js",
+    "migrate-neon": "node --env-file=.env scripts/migrate-neon.js"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.1"
+  }
+}

@@ -1,0 +1,143 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customy 5v5</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Spectral:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#444;font:15px/1.5 Spectral,Georgia,serif}
+nav{display:flex;gap:8px;align-items:center;padding:12px 24px;border-bottom:1px solid #000;box-shadow:0 3px 0 #fff,0 4px 0 #000;flex-wrap:wrap}
+h1,h2,h3,button{font-family:Cinzel,Georgia,serif;font-weight:600}h1{font-size:22px;letter-spacing:.06em;margin:0 32px 0 0}
+h1::before{content:"";display:inline-block;width:14px;height:14px;border:1px solid #000;outline:1px solid #000;outline-offset:3px;transform:rotate(45deg);margin-right:16px}
+h2{font-size:22px;display:flex;gap:16px;align-items:center;margin:40px 0 8px}h2::after{content:"";flex:1;border-top:1px solid #000}
+h3{font-size:16px;margin:20px 0 4px}
+button,input,select{background:#fff;color:#444;border:1px solid #000;padding:9px 18px;font-size:14px}
+button{cursor:pointer;letter-spacing:.04em;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 4px #000}
+button:hover{background:#f2f2f2;box-shadow:inset 0 0 0 3px #f2f2f2,inset 0 0 0 4px #000}:focus-visible{outline:1px solid #000;outline-offset:3px}
+nav button{border-color:transparent;box-shadow:none}nav button.on{border-color:#000}
+main{max-width:1040px;margin:auto;padding:28px 20px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#sync{font-size:17px;padding:14px 36px}
+.box{border:1px solid #000;margin:14px 0;box-shadow:4px 4px 0 #fff,4px 4px 0 1px #000}
+summary{cursor:pointer;padding:12px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}summary:hover{background:#f7f7f7}
+.vs{display:flex;gap:4px;align-items:center;margin-left:auto}.vs img{margin:0}
+details>div{border-top:1px solid #000;padding:8px 16px 16px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin:8px 0 18px}td,th{border-bottom:1px solid #000;padding:7px 6px;text-align:right;white-space:nowrap}
+th{font-weight:600}td:first-child,th:first-child{text-align:left}
+img{width:34px;height:34px;vertical-align:middle;border:1px solid #000;padding:1px;margin-right:10px}
+.bar{height:5px;border:1px solid #000;margin-left:auto}#msg{min-height:22px}
+.items{text-align:left}.items img,.items i,.buy img{width:26px;height:26px;margin:0 2px 0 0;padding:0;display:inline-block;vertical-align:middle;border:1px solid #000}
+.log{list-style:none;padding:0;max-height:420px;overflow:auto}.log li{border-bottom:1px solid #000;padding:6px 0}.log b{display:inline-block;width:52px}.log img{width:26px;height:26px;margin:0 6px}
+.buy{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.buy span{text-align:center}.buy small{display:block}
+.who{color:inherit;cursor:pointer}.chart{width:100%;min-width:640px;height:auto}.chart [data-tip]{cursor:pointer}
+#tip{position:fixed;z-index:20;background:#fff;border:1px solid #000;padding:8px 10px;pointer-events:none;max-width:280px}#tip img{width:24px;height:24px;margin-right:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:16px;align-items:start}.grid .box{margin:0;padding:0 12px 8px;overflow-x:auto}.wr{display:inline-block;width:100px;border:1px solid #000;text-align:center}
+.av{width:28px;height:28px;border-radius:50%;border:1px solid #000;padding:1px;margin:0 6px;display:inline-block;vertical-align:middle;text-align:center}
+.zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px}.zone{border:1px solid #000;padding:12px;min-height:280px}
+.chip{border:1px solid #000;padding:8px;margin:8px 0;cursor:grab}#names{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:12px 0}
+.search{position:relative;max-width:420px}.search input{width:100%}#sug{position:absolute;z-index:10;left:0;right:0;background:#fff;max-height:280px;overflow:auto}#sug button{display:flex;width:100%;text-align:left;align-items:center;gap:6px}#sug button span,#names button span{vertical-align:middle}#sug small,#names small{display:block}#names{margin:14px 0}
+.player-identity{display:inline-flex;flex-direction:column;gap:2px;vertical-align:middle}.player-line{display:flex;align-items:center;min-height:28px}.player-identity .av{flex:none}
+</style></head><body>
+<nav><h1>Customy 5v5</h1><button id="t1" class="on">Historia</button><button id="t4">Statystyki</button><button id="t5">Drużyny</button><button id="t2">Ustawienia</button><span id="who" style="margin-left:auto"></span></nav>
+<main>
+<section id="hist">
+ <div class="row"><button id="sync">Pobierz nowe mecze</button><input id="gid" inputmode="numeric" placeholder="ID meczu"><button id="add">Dodaj mecz</button></div>
+ <p id="msg" role="status"></p><div id="list"></div>
+</section>
+<section id="stats" hidden></section><section id="teams" hidden></section>
+<section id="set" hidden>
+ <p id="smsg" role="status"></p>
+ <div id="mine" hidden><h3>Moje konto LoL</h3><div class="row"><select id="lol"></select><button id="savelink">Zapisz konto</button></div></div>
+  <div id="admin" hidden>
+   <h3>Discord</h3><div class="row"><input id="guild" placeholder="ID serwera"><input id="role" placeholder="Nazwa roli"><button id="savecfg">Zapisz</button><button id="unlink">Odepnij wszystkie konta</button></div>
+   <h3>Połączone konta</h3>
+   <div class="row"><button id="refresh-linked">Odśwież listę</button></div>
+   <p id="linked-msg" role="status"></p>
+   <table id="linked-rows"></table>
+   <h3>Wybór/zarządzanie bazą danych</h3>
+   <p id="devmsg" role="status"></p>
+   <table id="rows"></table>
+   <button id="wipe">Usuń wszystkie mecze</button>
+  </div>
+ <p>Customy pobiera łącznik: <a href="/connector.js" download>pobierz connector.js</a> i uruchom przy włączonym kliencie LoL:<br><code id="cmd"></code></p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let champs={},ver='';
+$('cmd').textContent='node connector.js '+location.origin;
+const tabs={t1:'hist',t2:'set',t4:'stats',t5:'teams'};
+for(const t in tabs)$(t).onclick=()=>{for(const x in tabs){$(tabs[x]).hidden=x!==t;$(x).className=x===t?'on':''}if(t==='t4')showRanking();if(t==='t5')showTeams()};
+async function devList(){
+ try{
+  const ms=(await api('/api/matches')).sort((a,b)=>b.date-a.date);
+  $('wipe').disabled=!ms.length;
+  $('rows').innerHTML=`<tr><th>Mecze w bazie: ${ms.length}</th><th>ID</th><th></th></tr>`+ms.map(m=>`<tr><td>${new Date(m.date).toLocaleString('pl')}</td><td>${esc(m.id)}</td><td><button data-del="${esc(m.id)}">Usuń</button></td></tr>`).join('');
+ }catch(e){$('devmsg').textContent=e.message}
+}
+async function remove(data,question,done){
+ if(!confirm(question))return;
+ try{await api('/api/delete',data);$('devmsg').textContent=done;await devList();await load()}catch(e){$('devmsg').textContent=e.message}
+}
+$('rows').onclick=e=>{const id=e.target.dataset.del;if(id)remove({id},`Usunąć mecz ${id}?`,'Usunięto mecz.')};
+$('wipe').onclick=()=>remove({all:true},'Usunąć WSZYSTKIE mecze? Tego nie da się cofnąć.','Baza wyczyszczona.');
+async function api(url,data){const r=await fetch(url,data&&{method:'POST',body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw Error(j.error);return j}
+async function local(path){
+ let r;try{r=await fetch('http://127.0.0.1:5123'+path)}catch{throw Error('Uruchom łącznik (instrukcja w Ustawieniach).')}
+ const j=await r.json();if(!r.ok)throw Error(j.error);return j;
+}
+const addGame=async id=>api('/api/matches',await local('/game/'+id));
+async function busy(fn){
+ $('sync').disabled=$('add').disabled=true;
+ try{await fn()}catch(e){$('msg').textContent=e.message}
+ $('sync').disabled=$('add').disabled=false;load();
+}
+$('sync').onclick=()=>busy(async()=>{
+ $('msg').textContent='Szukam customów w kliencie…';
+ const found=await local('/games'), have=new Set((await api('/api/matches')).filter(m=>m.v===4&&m.events).map(m=>m.id));
+ const need=found.filter(g=>!have.has(g.id));
+ for(const [n,g] of need.entries()){$('msg').textContent=`Dodaję ${n+1} z ${need.length}…`;await addGame(g.id)}
+ $('msg').textContent=`Wykryte customy 5v5: ${found.length}, dodane nowe: ${need.length}.`;
+});
+$('add').onclick=()=>busy(async()=>{
+ const id=$('gid').value.trim().replace(/^\D+\d_/,'');if(!/^\d+$/.test(id))throw Error('Wpisz numer meczu.');
+ await addGame(id);$('gid').value='';$('msg').textContent='Dodano mecz '+id+'.';
+});
+// sesja: przerwa < 4 h; squad: co najmniej 8 z 10 tych samych graczy
+function group(ms){
+ const out=[];let last,s;
+ for(const m of ms.sort((a,b)=>a.date-b.date)){
+  if(!s||m.date-last>4*36e5)out.push(s={date:m.date,squads:[]});
+  last=m.date+m.duration*1000;
+  const keys=m.players.map(p=>p.key);
+  let g=m.squad?s.squads.find(g=>g.name===m.squad):s.squads.find(g=>!g.manual&&keys.filter(k=>g.keys.includes(k)).length>=8);
+  if(!g)s.squads.push(g={name:m.squad,manual:!!m.squad,keys,matches:[]});
+  g.matches.push(m);
+ }
+ out.forEach(s=>{let n=0;s.squads.forEach(g=>{if(!g.manual){do n++;while(s.squads.some(x=>x.name==='Squad '+n));g.name='Squad '+n}})});
+ return out.reverse();
+}
+const icon=p=>{const c=champs[p.champ];return c?`<img alt="${esc(c.name)}" title="${esc(c.name)}" src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/champion/${c.id}.png">`:''};
+const item=i=>i?`<img alt="item" src="https://ddragon.leagueoflegends.com/cdn/${ver}/img/item/${i}.png">`:'<i></i>';
+const clock=t=>Math.floor(t/60000)+':'+String(Math.floor(t/1000)%60).padStart(2,'0');
+const side=t=>t===100?'Niebiescy':'Czerwoni';
+function extra(m){
+ const obj=(m.teams||[]).map(t=>`<tr><td>${side(t.team)}</td><td class="items">${t.bans.map(c=>icon({champ:c})).join('')||'brak'}</td>${['tower','inhib','dragon','baron','herald','grubs'].map(k=>`<td>${t[k]??'-'}</td>`).join('')}</tr>`).join('');
+ let out=obj?`<table><tr><th>Drużyna</th><th>Bany</th><th>Wieże</th><th>Inhibitory</th><th>Smoki</th><th>Barony</th><th>Heraldy</th><th>Larwy</th></tr>${obj}</table>`:'';
+ if(!m.events)return out+'<p>Brak przebiegu meczu. Pobierz go ponownie nowym łącznikiem.</p>';
+ const buys=m.buys?m.players.map(q=>`<p class="buy">${icon(q)}${m.buys.filter(e=>e.pid===q.pid).map(e=>`<span>${item(e.item)}<small>${clock(e.t)}</small></span>`).join('')}</p>`).join(''):'<p>Ten mecz nie ma nagranych zakupów. Connector w Ruście musi działać w trakcie gry.</p>';
+ return out+`<details open><summary>Przebieg meczu</summary>${timeline(m)}</details><details><summary>Kolejność zakupów</summary>${buys}</details>`;
+}
+function team(m,t){
+ const max=Math.max(...m.players.map(p=>p.dmg),1),ps=m.players.filter(p=>p.team===t);
+ return `<table><tr><th>${t===100?'Niebiescy':'Czerwoni'}: ${ps[0]?.win?'wygrana':'przegrana'}</th><th>Build</th><th>K/D/A</th><th>Obrażenia</th><th>Otrzymane</th><th>Złoto</th><th>CS</th><th>Wizja</th></tr>`+
+ ps.map(p=>{const c=champs[p.champ];return `<tr><td>${icon(p)}${link(p)} (${esc(c?c.name:p.champ)})</td><td class="items">${(p.items||[]).map(item).join('')}</td><td>${p.k}/${p.d}/${p.a}</td><td>${p.dmg}<div class="bar" style="width:${Math.round(p.dmg/max*80)}px"></div></td><td>${p.taken}</td><td>${p.gold}</td><td>${p.cs}</td><td>${p.vision??'-'}</td></tr>`}).join('')+'</table>';
+}
+async function load(){
+ await fetchAll();
+ const ms=all;
+ $('list').innerHTML=group(ms).map(s=>`<h2>Sesja ${new Date(s.date).toLocaleDateString('pl')}</h2>`+s.squads.map(g=>`<h3>${esc(g.name)} (mecze: ${g.matches.length})</h3>`+g.matches.map(m=>`<details class="box"><summary>${new Date(m.date).toLocaleTimeString('pl',{hour:'2-digit',minute:'2-digit'})}, ${Math.round(m.duration/60)} min, ID ${esc(m.id)}<span class="vs">${m.players.filter(p=>p.team===100).map(icon).join('')}<b>vs</b>${m.players.filter(p=>p.team===200).map(icon).join('')}</span></summary><div>${team(m,100)}${team(m,200)}${extra(m)}<button data-id="${esc(m.id)}">Zmień squad</button></div></details>`).join('')).join('')).join('')||'<p>Brak meczów. Włącz klienta i łącznik, potem kliknij „Pobierz nowe mecze”.</p>';
+}
+$('list').onclick=e=>{const id=e.target.dataset.id;if(!id)return;
+ e.target.outerHTML=`<span class="row"><input placeholder="np. Squad 2 (puste = auto)"><button data-save="${esc(id)}">Zapisz squad</button></span>`};
+$('list').addEventListener('click',async e=>{const id=e.target.dataset.save;if(!id)return;
+ try{await api('/api/squad',{id,squad:e.target.previousElementSibling.value.trim()});load()}catch(x){$('msg').textContent=x.message}});
+(async()=>{try{ver=(await(await fetch('https://ddragon.leagueoflegends.com/api/versions.json')).json())[0];
+ const d=await(await fetch(`https://ddragon.leagueoflegends.com/cdn/${ver}/data/pl_PL/champion.json`)).json();
+ for(const c of Object.values(d.data))champs[c.key]=c}catch{}load().catch(e=>$('msg').textContent=e.message)})();
+</script><div id="tip" hidden></div><script src="/stats.js"></script><script src="/teams.js"></script><script src="/account.js"></script></body></html>
