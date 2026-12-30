@@ -84,19 +84,19 @@
   );
 
   function changeRankingSort(field) {
-    const next = nextSort(field, rankingSortField, rankingSortDirection);
+    const next = nextSort(field, rankingSortDirection, rankingSortField);
     rankingSortField = next.field;
     rankingSortDirection = next.direction;
   }
 
   function changeChampionSort(field) {
-    const next = nextSort(field, championSortField, championSortDirection);
+    const next = nextSort(field, championSortDirection, championSortField);
     championSortField = next.field;
     championSortDirection = next.direction;
   }
 
   function changeHistorySort(field) {
-    const next = nextSort(field, historySortField, historySortDirection);
+    const next = nextSort(field, historySortDirection, historySortField);
     historySortField = next.field;
     historySortDirection = next.direction;
   }
