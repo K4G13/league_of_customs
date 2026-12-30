@@ -147,10 +147,6 @@ module.exports = db => {
       const me = await meResponse.json();
       if (!me.id) throw Error('Discord odrzucił logowanie.');
 
-      const allowed = me.id === E.ADMIN_ID ||
-        (await members()).some(member => member.id === me.id);
-      if (!allowed) throw Error('Nie masz wymaganej roli na serwerze.');
-
       await db.upsertUser(me.id, me.global_name || me.username);
       const sid = crypto.randomBytes(32).toString('hex');
       await db.sessionInsert(sid, me.id, Date.now() + 2592e6);
@@ -172,9 +168,7 @@ module.exports = db => {
       return true;
     }
 
-    if (!url.startsWith('/api/') || (url === '/api/matches' && req.method === 'GET')) {
-      return false;
-    }
+    if (!url.startsWith('/api/')) return false;
 
     const u = await user(req);
     if (url === '/api/bootstrap' && req.method === 'GET') {
@@ -193,11 +187,14 @@ module.exports = db => {
           memberError = error.message;
         }
       }
-      const matches = (await db.allMatches()).map(row => ({
-        ...JSON.parse(row.data),
-        squad: row.squad,
-      }));
-      send(res, 200, { matches, user: me, members: list, memberError });
+      const matches = u?.member
+        ? (await db.allMatches()).map(row => ({
+            ...JSON.parse(row.data),
+            squad: row.squad,
+          }))
+        : [];
+      const requiredRole = u && !u.member ? (await cfg()).role || '' : '';
+      send(res, 200, { matches, user: me, members: list, memberError, requiredRole });
       return true;
     }
 

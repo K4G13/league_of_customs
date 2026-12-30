@@ -146,7 +146,8 @@ fn handle(req: Request, lcu: &mut Lcu, origin: &str) {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    let origin = env::args().nth(1).unwrap_or_else(|| "http://localhost:3000".into());
+    // let origin = env::args().nth(1).unwrap_or_else(|| "http://localhost:3000".into());
+    let origin = env::args().nth(1).unwrap_or_else(|| "https://k4g13s-league-of-customs.vercel.app/".into());    
     let origin = origin.trim_end_matches('/');
     let mut lcu = Lcu {
         // klient LoL ma własny certyfikat; łączymy się wyłącznie z 127.0.0.1

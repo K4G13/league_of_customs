@@ -4,6 +4,7 @@ import { rankPlayers } from "$lib/data/game-data.js";
 
 export const app = $state({
   currentUser: {},
+  requiredRole: "",
   previewMode: "actual",
   theme: "light",
   playerDisplayMode: "league",
@@ -103,6 +104,7 @@ export function loadApplication() {
       app.currentUser = application.user;
       app.members = application.members;
       app.memberError = application.memberError;
+      app.requiredRole = application.requiredRole || "";
     } catch (error) {
       app.loadError = error.message;
     } finally {

@@ -45,6 +45,8 @@ Klient deweloperski działa pod `http://localhost:3000` i przekazuje `/api` oraz
 5. Skopiuj `.env.example` jako `.env` i uzupełnij dane. `ADMIN_ID` to Twoje ID użytkownika Discord (włącz tryb dewelopera, a następnie użyj „Kopiuj identyfikator użytkownika”).
 6. Zaloguj się w aplikacji. W **Ustawieniach** administratora wpisz ID serwera i dokładną nazwę roli.
 
+Każdy może zalogować się przez Discorda, ale tylko administrator i użytkownicy z wymaganą rolą zobaczą aplikację. Zalogowana osoba bez tej roli zobaczy jej nazwę i prośbę o nadanie dostępu; niezalogowani zobaczą wyłącznie ekran logowania.
+
 ## Łącznik League of Legends
 
 Zbuduj łącznik Rust:
