@@ -6,13 +6,20 @@
 # Dependencies
 node_modules/
 client/node_modules/
+client2/node_modules/
 
 # Build output
+.vercel/
 client/.svelte-kit/
 client/build/
 client/dist/
+client2/.svelte-kit/
+client2/build/
+client2/.vercel/
 public/app/
 connector-rs/target/
+connector-rs2/target/
+connector-rs2/buys_*.json
 
 # Local databases
 mecze.db

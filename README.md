@@ -1,80 +1,68 @@
 # Customy 5v5
 
+Aplikacja full-stack oparta na **SvelteKit 3**, **Svelte 5**, **TypeScript**, **Tailwind CSS 4**, komponentach **shadcn-svelte** oraz ikonach **Lucide**. Nowa wersja aplikacji znajduje się w `client2/`, a łącznik League of Legends w `connector-rs2/`.
 
-Backend działa na Node.js, a interfejs użytkownika jest aplikacją SvelteKit 3 i Svelte 5. Style bazują na Tailwind CSS 4, współdzielone elementy UI są w stylu shadcn-svelte, a ikony interfejsu pochodzą z Lucide.
+## Uruchomienie lokalne
 
-## Uruchomienie
-
-W katalogu projektu uruchom:
-
-```powershell
-npm install --prefix client
-npm --prefix client run build
-node --env-file=.env server.js
-```
-
-Otwórz `http://localhost:3000`. Po zmianach w interfejsie ponownie wykonaj `npm --prefix client run build`; serwer Node nie wymaga wtedy restartu.
-
-Zalogowany administrator ma nad nawigacją przyciski podglądu zwykłego użytkownika i osoby niezalogowanej. Podgląd nie zmienia sesji i jest tylko do odczytu; przyciskiem „Wróć do administratora” wrócisz do pełnego widoku.
-
-## Praca nad klientem
-
-Uruchom backend na porcie `3001` w jednym terminalu:
+Backend (Discord OAuth, bot, API oraz SQLite/Neon) jest wbudowany w `client2/` — **nie trzeba** uruchamiać osobnego `server.js`:
 
 ```powershell
-$env:PORT = "3001"
-node --env-file=.env server.js
+npm install --prefix client2
+npm run dev
 ```
 
-W drugim terminalu uruchom Vite:
+Aplikacja uruchamia się pod `http://localhost:3000` i automatycznie wczytuje zmienne z pliku `.env` w katalogu głównym.
+
+## Connector League of Legends (`connector-rs2`)
+
+Zbuduj `connector2.exe`:
 
 ```powershell
-npm --prefix client run dev
+cd connector-rs2
+cargo build --release
 ```
 
-Klient deweloperski działa pod `http://localhost:3000` i przekazuje `/api` oraz `/auth` do backendu. `.env` powinien mieć `BASE_URL=http://localhost:3000`, a ten redirect musi być zarejestrowany w Discordzie. Zatrzymaj serwer Node przed przełączeniem z trybu deweloperskiego na build produkcyjny.
+Uruchom przy włączonym kliencie LoL:
+
+- lokalnie: `connector-rs2\target\release\connector2.exe http://localhost:3000`
+- produkcyjnie (domyślnie `https://k4g13s-league-of-customs.vercel.app`): `connector-rs2\target\release\connector2.exe`
+
+`connector2.exe` wystawia `GET /status`, `GET /games` oraz `GET /game/{id}` na `http://127.0.0.1:5123`.
 
 ## Konfiguracja Discorda
 
 1. W [Discord Developer Portal](https://discord.com/developers/applications) utwórz aplikację.
 2. W **OAuth2** skopiuj Client ID i Client Secret oraz dodaj redirect:
-   `http://localhost:3000/auth/callback`
+   `<BASE_URL>/auth/callback` (lokalnie: `http://localhost:3000/auth/callback`).
 3. W **Bot** skopiuj token i włącz intent członków serwera.
 4. Zaproś bota na swój serwer:
    `https://discord.com/oauth2/authorize?client_id=TWOJE_CLIENT_ID&scope=bot`
-5. Skopiuj `.env.example` jako `.env` i uzupełnij dane. `ADMIN_ID` to Twoje ID użytkownika Discord (włącz tryb dewelopera, a następnie użyj „Kopiuj identyfikator użytkownika”).
-6. Zaloguj się w aplikacji. W **Ustawieniach** administratora wpisz ID serwera i dokładną nazwę roli.
+5. Skopiuj `.env.example` jako `.env` i uzupełnij dane (`ADMIN_ID` to Twoje ID użytkownika Discord).
+6. Zaloguj się i w **Ustawieniach** administratora wpisz ID serwera i dokładną nazwę roli.
 
-Każdy może zalogować się przez Discorda, ale tylko administrator i użytkownicy z wymaganą rolą zobaczą aplikację. Zalogowana osoba bez tej roli zobaczy jej nazwę i prośbę o nadanie dostępu; niezalogowani zobaczą wyłącznie ekran logowania.
+## Wdrożenie na Vercel
 
-## Łącznik League of Legends
+Konfiguracja w `vercel.json` i `package.json` automatycznie buduje `client2/` z `@sveltejs/adapter-vercel` i przenosi `.vercel/output` do katalogu głównego (`scripts/move-vercel-output.js`).
 
-Zbuduj łącznik Rust:
+Wymagane zmienne środowiskowe na Vercel:
+- `DATABASE_URL` — connection string do Neon Postgres (bez tej zmiennej lokalnie używany jest `mecze.db` SQLite),
+- `BASE_URL` — publiczny adres HTTPS aplikacji (np. `https://k4g13s-league-of-customs.vercel.app`),
+- `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `ADMIN_ID`.
 
-```powershell
-cd connector-rs
-cargo build --release
-```
+W Discord Developer Portal upewnij się, że redirect OAuth2 ma wartość `<BASE_URL>/auth/callback`.
 
-Uruchom `connector-rs\target\release\connector.exe http://localhost:3000` przy włączonym kliencie LoL.
-
-## Wdrożenie online
-Na Vercel ustaw `DATABASE_URL` na connection string z Neona oraz `BASE_URL` na publiczny adres HTTPS. Discord OAuth redirect musi mieć wartość `<BASE_URL>/auth/callback`.
-
-Migracja istniejących danych SQLite do Neon:
+## Migracja SQLite → Neon
 
 ```powershell
 $env:DATABASE_URL="postgresql://..."
 npm run migrate-neon
 ```
 
-Po migracji możesz usunąć `DB` i `PORT` z konfiguracji produkcyjnej. Aplikacja automatycznie używa Neon, gdy jest ustawione `DATABASE_URL`, a SQLite nadal działa lokalnie bez tej zmiennej.
+## Struktura
 
-## Struktura klienta
-
-- `client/src/routes/` — strony `/`, `/statistics`, `/teams` i `/settings` oraz wspólny layout.
-- `client/src/lib/components/` — komponenty strony pogrupowane według obszaru; `ui/` zawiera elementy shadcn-svelte.
-- `client/src/lib/app-state.svelte.js` — stan klienta i aktualizacje danych po operacjach API.
-- `client/src/lib/data/` — wywołania API i obliczenia statystyk/grupowanie meczów.
-- `client/src/routes/layout.css` — Tailwind CSS 4 i style aplikacji.
-- `client/postcss.config.js` — integracja Tailwinda z PostCSS.
+- `client2/` — aktualna aplikacja full-stack SvelteKit 3 + TypeScript:
+  - `src/routes/` — strony `/`, `/statistics`, `/teams`, `/settings` oraz endpointy `/api/*` i `/auth/*`.
+  - `src/lib/server/` — baza danych (SQLite / Neon), Discord OAuth/bot i normalizacja meczów.
+  - `src/lib/components/` — komponenty UI (`ui/` shadcn-svelte, `layout/`, `matches/`, `shared/`).
+- `connector-rs2/` — nowy łącznik Rust (`connector2.exe`) ze statusem połączenia `GET /status`.
+- `scripts/move-vercel-output.js` — przenosi `client2/.vercel/output` do `.vercel/output` podczas buildu na Vercel.
