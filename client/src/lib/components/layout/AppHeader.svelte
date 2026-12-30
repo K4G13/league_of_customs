@@ -42,7 +42,6 @@
       class="nav-link button-with-icon rounded-none border border-transparent bg-white px-3 py-2 text-sm font-semibold tracking-wide text-[#444] shadow-none hover:bg-[#f2f2f2]"
       aria-current={currentPath === "/" ? "page" : undefined}
     >
-      <HistoryIcon size={16} strokeWidth={1.8} aria-hidden="true" />
       Historia
     </Button>
     <Button
@@ -51,7 +50,6 @@
       class="nav-link button-with-icon rounded-none border border-transparent bg-white px-3 py-2 text-sm font-semibold tracking-wide text-[#444] shadow-none hover:bg-[#f2f2f2]"
       aria-current={currentPath === "/statistics" ? "page" : undefined}
     >
-      <BarChart3 size={16} strokeWidth={1.8} aria-hidden="true" />
       Statystyki
     </Button>
     <Button
@@ -60,7 +58,6 @@
       class="nav-link button-with-icon rounded-none border border-transparent bg-white px-3 py-2 text-sm font-semibold tracking-wide text-[#444] shadow-none hover:bg-[#f2f2f2]"
       aria-current={currentPath === "/teams" ? "page" : undefined}
     >
-      <Users size={16} strokeWidth={1.8} aria-hidden="true" />
       Drużyny
     </Button>
     <Button
@@ -70,7 +67,6 @@
       aria-current={currentPath === "/settings" ? "page" : undefined}
     >
       <Settings size={16} strokeWidth={1.8} aria-hidden="true" />
-      Ustawienia
     </Button>
     <Button
       variant="ghost"
@@ -81,24 +77,21 @@
     >
       {#if app.theme === "dark"}
         <Sun size={16} aria-hidden="true" />
-        Jasny motyw
       {:else}
         <Moon size={16} aria-hidden="true" />
-        Ciemny motyw
       {/if}
     </Button>
 
     <span class="user-actions">
       {#if viewUser.id}
         {#if isPreview}
-          <span class="auth-action preview-auth">
+          <span class="auth-action preview-auth underline">
             <DiscordIcon />
-            Wyloguj z Discorda
+            Wyloguj
           </span>
         {:else}
-          <a class="auth-action" href="/auth/logout">
-            <DiscordIcon />
-            Wyloguj z Discorda
+          <a class="auth-action underline" href="/auth/logout">
+            Wyloguj
           </a>
         {/if}
 
@@ -132,22 +125,20 @@
         </a>
       {/if}
     </span>
-  </nav>
-
-  {#if app.currentUser.admin}
-    <div class="preview-toolbar" role="group" aria-label="Podglądy administratora">
-      <label for="admin-preview-mode">Podgląd administratora:</label>
+    {#if app.currentUser.admin}
       <select
         id="admin-preview-mode"
         class="preview-select"
         bind:value={app.previewMode}
       >
-        <option value="actual">Administrator</option>
-        <option value="member">Zwykły użytkownik</option>
-        <option value="guest">Niezalogowany</option>
+        <option value="actual">Admin</option>
+        <option value="member">User</option>
+        <option value="guest">Guest</option>
       </select>
-    </div>
-  {/if}
+    {/if}
+  </nav>
+
+
 
   {#if app.preferencesError}
     <p class="preference-error" role="alert">{app.preferencesError}</p>
