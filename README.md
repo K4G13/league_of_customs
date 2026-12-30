@@ -1,5 +1,6 @@
 # Customy 5v5
 
+
 Backend działa na Node.js, a interfejs użytkownika jest aplikacją SvelteKit 3 i Svelte 5. Style bazują na Tailwind CSS 4, współdzielone elementy UI są w stylu shadcn-svelte, a ikony interfejsu pochodzą z Lucide.
 
 ## Uruchomienie
