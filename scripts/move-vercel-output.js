@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const src = path.join(__dirname, '..', 'client2', '.vercel', 'output');
+const src = path.join(__dirname, '..', 'client', '.vercel', 'output');
 const destRoot = path.join(__dirname, '..', '.vercel');
 const dest = path.join(destRoot, 'output');
 

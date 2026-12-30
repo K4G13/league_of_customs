@@ -5,15 +5,19 @@
 		ArrowUp,
 		CalendarDays,
 		Download,
+		Eye,
+		EyeOff,
 		Plus,
 		RefreshCw,
 	} from '@lucide/svelte';
 	import {
 		authState,
 		getActiveMatches,
+		getEffectiveUser,
 		importMatchById,
 		importRecentMatches,
 		refreshMatches,
+		setMatchExcluded,
 	} from '#lib/auth.svelte.js';
 	import { loadChampionData } from '#lib/champions.svelte.js';
 	import { connectorState } from '#lib/connector.svelte.js';
@@ -40,15 +44,32 @@
 	let refreshError = $state('');
 	let selectedMatch = $state<MatchSummary | null>(null);
 	let manualMatchId = $state('');
+	let showExcluded = $state(false);
+	let togglingExcludeId = $state<string | null>(null);
 	let sort = $state<SortState<MatchSortField>>({
 		field: 'date',
 		direction: 'desc',
 	});
 
+	const viewUser = $derived(getEffectiveUser());
+
 	async function handleAddMatch(event: SubmitEvent) {
 		event.preventDefault();
 		const ok = await importMatchById(manualMatchId);
 		if (ok) manualMatchId = '';
+	}
+
+	async function handleToggleExclude(match: MatchSummary) {
+		togglingExcludeId = match.id;
+		refreshError = '';
+		try {
+			await setMatchExcluded(match.id, !match.excluded);
+		} catch (error) {
+			refreshError =
+				error instanceof Error ? error.message : 'Nie udało się zmienić statusu meczu.';
+		} finally {
+			togglingExcludeId = null;
+		}
 	}
 
 	function totalKills(match: MatchSummary): number {
@@ -64,9 +85,13 @@
 	}
 
 	const activeMatches = $derived(getActiveMatches());
+	const excludedCount = $derived(authState.matches.length - activeMatches.length);
+	const displayedMatches = $derived(
+		viewUser.admin && showExcluded ? authState.matches : activeMatches,
+	);
 
 	const sessions = $derived.by(() => {
-		const grouped = groupSessions(activeMatches);
+		const grouped = groupSessions(displayedMatches);
 		const ordered =
 			sort.field === 'date' && sort.direction === 'asc' ? [...grouped].reverse() : grouped;
 
@@ -156,6 +181,23 @@
 				<RefreshCw class={refreshing ? 'animate-spin' : undefined} aria-hidden="true" />
 				Odśwież
 			</Button>
+
+			{#if viewUser.admin && excludedCount > 0}
+				<Button
+					size="sm"
+					variant={showExcluded ? 'secondary' : 'outline'}
+					class={showExcluded ? 'border border-foreground/30' : undefined}
+					aria-pressed={showExcluded}
+					onclick={() => (showExcluded = !showExcluded)}
+				>
+					{#if showExcluded}
+						<Eye aria-hidden="true" />
+					{:else}
+						<EyeOff aria-hidden="true" />
+					{/if}
+					Wykluczone ({excludedCount})
+				</Button>
+			{/if}
 		</div>
 	</div>
 
@@ -248,7 +290,13 @@
 
 								<div class="space-y-2.5">
 									{#each squad.matches as match (match.id)}
-										<MatchBrief {match} onSelect={(clicked) => (selectedMatch = clicked)} />
+										<MatchBrief
+											{match}
+											canManage={Boolean(viewUser.admin)}
+											toggling={togglingExcludeId === match.id}
+											onToggleExclude={handleToggleExclude}
+											onSelect={(clicked) => (selectedMatch = clicked)}
+										/>
 									{/each}
 								</div>
 							</div>
@@ -261,5 +309,11 @@
 </section>
 
 {#if selectedMatch}
-	<MatchDetailsDialog match={selectedMatch} onClose={() => (selectedMatch = null)} />
+	<MatchDetailsDialog
+		match={authState.matches.find((item) => item.id === selectedMatch?.id) ?? selectedMatch}
+		canManage={Boolean(viewUser.admin)}
+		toggling={togglingExcludeId === selectedMatch.id}
+		onToggleExclude={handleToggleExclude}
+		onClose={() => (selectedMatch = null)}
+	/>
 {/if}

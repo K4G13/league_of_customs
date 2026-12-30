@@ -57,3 +57,25 @@ export const ROLE_LABELS: Record<string, string> = {
 	BOT: 'Bot',
 	SUPPORT: 'Support',
 };
+
+const MATCH_HISTORY_ASSETS =
+	'https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-match-history/global/default';
+
+export type ObjectiveIconType =
+	| 'tower'
+	| 'inhibitor'
+	| 'dragon'
+	| 'baron'
+	| 'herald'
+	| 'grubs';
+
+export function objectiveIconUrl(type: ObjectiveIconType, teamId: 100 | 200 = 100): string {
+	if (type === 'grubs') {
+		return `${MATCH_HISTORY_ASSETS}/right_icons_grub.png`;
+	}
+	return `${MATCH_HISTORY_ASSETS}/${type}-${teamId}.png`;
+}
+
+export function killIconUrl(): string {
+	return `${MATCH_HISTORY_ASSETS}/kills.png`;
+}

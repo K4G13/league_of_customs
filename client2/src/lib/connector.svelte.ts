@@ -47,7 +47,7 @@ export async function checkConnector(): Promise<void> {
 			connectorState.version = null;
 			connectorState.message =
 				response.status === 404
-					? 'Connector działa, ale to starsza wersja — uruchom connector2.exe.'
+					? 'Connector działa, ale to starsza wersja — uruchom connector.exe.'
 					: `Connector odpowiedział błędem HTTP ${response.status}.`;
 			return;
 		}
@@ -92,7 +92,7 @@ export async function requestConnectorJson<T>(path: string): Promise<T> {
 	try {
 		response = await fetch(`${CONNECTOR_URL}${path}`);
 	} catch {
-		throw new Error('Uruchom connector2.exe i spróbuj ponownie.');
+		throw new Error('Uruchom connector.exe i spróbuj ponownie.');
 	}
 
 	const rawText = await response.text();

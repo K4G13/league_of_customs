@@ -184,8 +184,8 @@
 
 	const connectorCommand = $derived(
 		typeof window !== 'undefined'
-			? `connector2.exe ${window.location.origin}`
-			: 'connector2.exe http://localhost:3000',
+			? `connector.exe ${window.location.origin}`
+			: 'connector.exe http://localhost:3000',
 	);
 
 	function handleDisplayModeChange(nextValue: PlayerDisplayMode | '') {

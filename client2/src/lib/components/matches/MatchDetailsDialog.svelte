@@ -1,14 +1,16 @@
 <script lang="ts">
-	import { Ban, Bug, Castle, Crown, Flame, Shield, Trophy, X } from '@lucide/svelte';
+	import { Ban, Eye, EyeOff, TrendingUp, Trophy, Users, X } from '@lucide/svelte';
 	import {
 		ROLE_LABELS,
 		championIconUrl,
 		itemIconUrl,
+		objectiveIconUrl,
 		profileIconUrl,
 		roleIconUrl,
 		runeIconUrl,
 	} from '#lib/assets.js';
 	import { championState, getChampionName, getRuneInfo } from '#lib/champions.svelte.js';
+	import MatchTimeline from '#lib/components/matches/MatchTimeline.svelte';
 	import RunesDialog from '#lib/components/matches/RunesDialog.svelte';
 	import SortableHeader from '#lib/components/shared/SortableHeader.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -16,15 +18,23 @@
 	import type { MatchPlayerBrief, MatchSummary } from '#lib/types.js';
 
 	type PlayerSortField = 'name' | 'kda' | 'dmg' | 'taken' | 'gold' | 'cs' | 'vision';
+	type DialogTab = 'summary' | 'timeline';
 
 	let {
 		match,
 		onClose,
+		canManage = false,
+		toggling = false,
+		onToggleExclude = undefined,
 	}: {
 		match: MatchSummary;
 		onClose: () => void;
+		canManage?: boolean;
+		toggling?: boolean;
+		onToggleExclude?: ((match: MatchSummary) => void) | undefined;
 	} = $props();
 
+	let activeTab = $state<DialogTab>('summary');
 	let sort = $state<SortState<PlayerSortField>>({
 		field: null,
 		direction: 'desc',
@@ -163,22 +173,69 @@
 		aria-labelledby="match-dialog-title"
 		class="max-h-[90vh] w-full max-w-6xl overflow-y-auto rounded-xl border bg-popover text-popover-foreground shadow-lg"
 	>
-		<div class="sticky top-0 z-10 flex items-center justify-between gap-4 border-b bg-popover px-4 py-3">
-			<div>
-				<h2 id="match-dialog-title" class="text-base font-semibold leading-tight">
-					Szczegóły meczu
-				</h2>
-				<p class="text-xs text-muted-foreground tabular-nums">
-					{formattedDateTime} · {formattedDuration} · ID {match.id}
-				</p>
+		<div class="sticky top-0 z-10 border-b bg-popover">
+			<div class="flex items-center justify-between gap-4 px-4 py-3">
+				<div>
+					<h2 id="match-dialog-title" class="text-base font-semibold leading-tight">
+						Szczegóły meczu
+					</h2>
+					<p class="text-xs text-muted-foreground tabular-nums">
+						{formattedDateTime} · {formattedDuration} · ID {match.id}
+					</p>
+				</div>
+
+				<div class="flex items-center gap-2">
+					{#if canManage && onToggleExclude}
+						<Button
+							size="icon-sm"
+							disabled={toggling}
+							aria-label={match.excluded ? `Przywróć mecz ${match.id}` : `Wyklucz mecz ${match.id}`}
+							title={match.excluded
+								? 'Przywróć mecz do historii i statystyk'
+								: 'Wyklucz mecz (zostaje w bazie, ale nie jest liczony)'}
+							onclick={() => onToggleExclude(match)}
+						>
+							{#if match.excluded}
+								<Eye aria-hidden="true" />
+							{:else}
+								<EyeOff aria-hidden="true" />
+							{/if}
+						</Button>
+					{/if}
+					<Button size="icon-sm" aria-label="Zamknij szczegóły meczu" onclick={onClose}>
+						<X aria-hidden="true" />
+					</Button>
+				</div>
 			</div>
 
-			<Button size="icon-sm" aria-label="Zamknij szczegóły meczu" onclick={onClose}>
-				<X aria-hidden="true" />
-			</Button>
+			<div class="flex items-center gap-1.5 px-4 pb-3" role="tablist" aria-label="Sekcje szczegółów meczu">
+				<Button
+					size="sm"
+					role="tab"
+					variant={activeTab === 'summary' ? 'secondary' : 'outline'}
+					class={activeTab === 'summary' ? 'border border-foreground/30' : undefined}
+					aria-selected={activeTab === 'summary'}
+					onclick={() => (activeTab = 'summary')}
+				>
+					<Users aria-hidden="true" />
+					Drużyny i bany
+				</Button>
+				<Button
+					size="sm"
+					role="tab"
+					variant={activeTab === 'timeline' ? 'secondary' : 'outline'}
+					class={activeTab === 'timeline' ? 'border border-foreground/30' : undefined}
+					aria-selected={activeTab === 'timeline'}
+					onclick={() => (activeTab = 'timeline')}
+				>
+					<TrendingUp aria-hidden="true" />
+					Przebieg gry
+				</Button>
+			</div>
 		</div>
 
 		<div class="space-y-4 p-4">
+			{#if activeTab === 'summary'}
 			{#each teams as team (team.id)}
 				<section
 					class={`overflow-hidden rounded-lg border ${
@@ -464,42 +521,12 @@
 							<thead>
 								<tr class="border-b bg-muted/25 text-xs font-medium text-muted-foreground">
 									<th class="px-3 py-2 text-left">Drużyna</th>
-									<th class="px-2 py-2 text-center">
-										<span class="inline-flex items-center gap-1" title="Zniszczone wieże">
-											<Castle class="size-3.5" aria-hidden="true" />
-											<span>Wieże</span>
-										</span>
-									</th>
-									<th class="px-2 py-2 text-center">
-										<span class="inline-flex items-center gap-1" title="Zniszczone inhibitory">
-											<Shield class="size-3.5" aria-hidden="true" />
-											<span>Inhib.</span>
-										</span>
-									</th>
-									<th class="px-2 py-2 text-center">
-										<span class="inline-flex items-center gap-1" title="Zabite smoki">
-											<Flame class="size-3.5" aria-hidden="true" />
-											<span>Smoki</span>
-										</span>
-									</th>
-									<th class="px-2 py-2 text-center">
-										<span class="inline-flex items-center gap-1" title="Zabite Barony">
-											<Crown class="size-3.5" aria-hidden="true" />
-											<span>Barony</span>
-										</span>
-									</th>
-									<th class="px-2 py-2 text-center">
-										<span class="inline-flex items-center gap-1" title="Zabite Heraldy">
-											<Bug class="size-3.5" aria-hidden="true" />
-											<span>Heraldy</span>
-										</span>
-									</th>
-									<th class="px-2 py-2 text-center">
-										<span class="inline-flex items-center gap-1" title="Zabite larwy Pustki">
-											<Bug class="size-3.5" aria-hidden="true" />
-											<span>Larwy</span>
-										</span>
-									</th>
+									<th class="px-2 py-2 text-center" title="Zniszczone wieże">Wieże</th>
+									<th class="px-2 py-2 text-center" title="Zniszczone inhibitory">Inhib.</th>
+									<th class="px-2 py-2 text-center" title="Zabite smoki">Smoki</th>
+									<th class="px-2 py-2 text-center" title="Zabite Barony">Barony</th>
+									<th class="px-2 py-2 text-center" title="Zabite Heraldy">Heraldy</th>
+									<th class="px-2 py-2 text-center" title="Zabite larwy Pustki">Larwy</th>
 									<th class="px-3 py-2 text-right">
 										<span class="inline-flex items-center gap-1">
 											<Ban class="size-3.5" aria-hidden="true" />
@@ -523,22 +550,64 @@
 											</span>
 										</td>
 										<td class="px-2 py-2.5 text-center font-medium tabular-nums">
-											{team.info?.tower ?? '—'}
+											<span class="inline-flex items-center justify-center gap-1">
+												<img
+													src={objectiveIconUrl('tower', team.id === 200 ? 200 : 100)}
+													alt="Wieże"
+													class="size-4 shrink-0 object-contain"
+												/>
+												<span>{team.info?.tower ?? '—'}</span>
+											</span>
 										</td>
 										<td class="px-2 py-2.5 text-center font-medium tabular-nums">
-											{team.info?.inhib ?? '—'}
+											<span class="inline-flex items-center justify-center gap-1">
+												<img
+													src={objectiveIconUrl('inhibitor', team.id === 200 ? 200 : 100)}
+													alt="Inhibitory"
+													class="size-4 shrink-0 object-contain"
+												/>
+												<span>{team.info?.inhib ?? '—'}</span>
+											</span>
 										</td>
 										<td class="px-2 py-2.5 text-center font-medium tabular-nums">
-											{team.info?.dragon ?? '—'}
+											<span class="inline-flex items-center justify-center gap-1">
+												<img
+													src={objectiveIconUrl('dragon', team.id === 200 ? 200 : 100)}
+													alt="Smoki"
+													class="size-4 shrink-0 object-contain"
+												/>
+												<span>{team.info?.dragon ?? '—'}</span>
+											</span>
 										</td>
 										<td class="px-2 py-2.5 text-center font-medium tabular-nums">
-											{team.info?.baron ?? '—'}
+											<span class="inline-flex items-center justify-center gap-1">
+												<img
+													src={objectiveIconUrl('baron', team.id === 200 ? 200 : 100)}
+													alt="Barony"
+													class="size-4 shrink-0 object-contain"
+												/>
+												<span>{team.info?.baron ?? '—'}</span>
+											</span>
 										</td>
 										<td class="px-2 py-2.5 text-center font-medium tabular-nums">
-											{team.info?.herald ?? '—'}
+											<span class="inline-flex items-center justify-center gap-1">
+												<img
+													src={objectiveIconUrl('herald', team.id === 200 ? 200 : 100)}
+													alt="Heraldy"
+													class="size-4 shrink-0 object-contain"
+												/>
+												<span>{team.info?.herald ?? '—'}</span>
+											</span>
 										</td>
 										<td class="px-2 py-2.5 text-center font-medium tabular-nums">
-											{team.info?.grubs ?? '—'}
+											<span class="inline-flex items-center justify-center gap-1">
+												<img
+													src={objectiveIconUrl('grubs')}
+													alt="Larwy Pustki"
+													class="size-4 shrink-0 object-contain opacity-90"
+												/>
+												<span>{team.info?.grubs ?? '—'}</span>
+											</span>
 										</td>
 										<td class="px-3 py-2.5">
 											<div class="flex items-center justify-end gap-1">
@@ -561,6 +630,9 @@
 						</table>
 					</div>
 				</section>
+			{/if}
+			{:else}
+				<MatchTimeline {match} />
 			{/if}
 		</div>
 	</div>
