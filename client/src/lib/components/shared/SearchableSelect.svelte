@@ -23,6 +23,7 @@
 		placeholder = 'Wybierz opcję…',
 		searchPlaceholder = 'Szukaj…',
 		emptyText = 'Brak wyników.',
+		searchable = true,
 		allowClear = false,
 		disabled = false,
 		id = undefined,
@@ -35,6 +36,7 @@
 		placeholder?: string;
 		searchPlaceholder?: string;
 		emptyText?: string;
+		searchable?: boolean;
 		allowClear?: boolean;
 		disabled?: boolean;
 		id?: string;
@@ -53,7 +55,7 @@
 	const selectedOption = $derived(options.find((option) => option.value === value) ?? null);
 
 	const filteredOptions = $derived.by(() => {
-		const normalized = query.trim().toLocaleLowerCase('pl-PL');
+		const normalized = searchable ? query.trim().toLocaleLowerCase('pl-PL') : '';
 		if (!normalized) return options;
 		return options.filter((option) => {
 			const haystack = `${option.label} ${option.description ?? ''} ${option.searchText ?? ''}`.toLocaleLowerCase(
@@ -67,6 +69,7 @@
 		if (disabled) return;
 		open = true;
 		query = '';
+		if (!searchable) return;
 		await tick();
 		searchInputEl?.focus();
 	}
@@ -177,31 +180,33 @@
 		<div
 			class="absolute top-full right-0 left-0 z-50 mt-1.5 overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-md"
 		>
-			<div class="relative flex items-center border-b px-2.5">
-				<Search class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-				<input
-					bind:this={searchInputEl}
-					bind:value={query}
-					type="text"
-					placeholder={searchPlaceholder}
-					aria-label={searchPlaceholder}
-					autocomplete="off"
-					class="h-9 w-full bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground"
-				/>
-				{#if query}
-					<button
-						type="button"
-						aria-label="Wyczyść filtr"
-						onclick={() => {
-							query = '';
-							searchInputEl?.focus();
-						}}
-						class="cursor-pointer rounded-sm p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-					>
-						<X class="size-3.5" aria-hidden="true" />
-					</button>
-				{/if}
-			</div>
+			{#if searchable}
+				<div class="relative flex items-center border-b px-2.5">
+					<Search class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+					<input
+						bind:this={searchInputEl}
+						bind:value={query}
+						type="text"
+						placeholder={searchPlaceholder}
+						aria-label={searchPlaceholder}
+						autocomplete="off"
+						class="h-9 w-full bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground"
+					/>
+					{#if query}
+						<button
+							type="button"
+							aria-label="Wyczyść filtr"
+							onclick={() => {
+								query = '';
+								searchInputEl?.focus();
+							}}
+							class="cursor-pointer rounded-sm p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+						>
+							<X class="size-3.5" aria-hidden="true" />
+						</button>
+					{/if}
+				</div>
+			{/if}
 
 			<ul id={listboxId} role="listbox" class="max-h-64 overflow-y-auto p-1">
 				{#if allowClear && !query}

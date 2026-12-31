@@ -149,8 +149,8 @@
 <section class="space-y-6">
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<div class="flex items-center gap-2.5">
-			<h1 class="text-2xl font-semibold tracking-tight">Historia meczów</h1>
-			<span class="rounded-md border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+			<h1 class="text-4xl font-semibold tracking-tight poppins">Historia meczów</h1>
+			<span class="text-xs font-medium text-muted-foreground">
 				{activeMatches.length}
 			</span>
 		</div>

@@ -56,14 +56,15 @@
 >
 	<Button
 		size="icon-sm"
+		variant="ghost"
 		aria-label={`${statusMeta.label}. ${connectorState.message}`}
 		aria-describedby={open ? 'connector-status-popover' : undefined}
 		onclick={checkConnector}
 	>
-		<span
-			class={`size-2.5 rounded-full ring-2 transition-colors ${statusMeta.dotClass}`}
-			aria-hidden="true"
-		></span>
+		<span class="relative flex size-3 items-center justify-center" aria-hidden="true">
+			<span class={`pulse-ring absolute size-2.5 rounded-full ${statusMeta.dotClass}`}></span>
+			<span class={`relative z-10 size-2 rounded-full ${statusMeta.dotClass.split(' ')[0]}`}></span>
+		</span>
 	</Button>
 
 	{#if open}
@@ -124,3 +125,31 @@
 		</div>
 	{/if}
 </div>
+
+<style>
+	.pulse-ring {
+		animation: soft-pulse 4.5s ease-in-out infinite;
+		opacity: 0.25;
+		transform: scale(1);
+		transform-origin: center;
+	}
+
+	@keyframes soft-pulse {
+		0%,
+		100% {
+			transform: scale(1);
+			opacity: 0.2;
+		}
+
+		50% {
+			transform: scale(1.5);
+			opacity: 0.25;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.pulse-ring {
+			animation: none;
+		}
+	}
+</style>

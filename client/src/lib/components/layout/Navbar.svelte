@@ -18,11 +18,13 @@
 	import DiscordIcon from '#lib/components/shared/DiscordIcon.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { themeState, toggleTheme } from '#lib/theme.svelte.js';
+    import { cn } from '#lib/utils.ts';
+    import Logotype from '../shared/Logotype.svelte';
 
 	const navItems = [
 		{ href: '/', label: 'Historia', icon: History },
 		{ href: '/statistics', label: 'Statystyki', icon: BarChart3 },
-		{ href: '/teams', label: 'Drużyny', icon: Users },
+		{ href: '/teams', label: 'Teams maker', icon: Users },
 		{ href: '/settings', label: 'Ustawienia', icon: Settings },
 	] as const;
 
@@ -53,36 +55,32 @@
 >
 	<nav
 		aria-label="Główna nawigacja"
-		class="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:px-6"
+		class="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:px-6"
 	>
-		<a
-			href="/"
-			class="mr-2 flex shrink-0 items-center gap-2 text-sm font-semibold tracking-tight sm:mr-4 sm:text-base"
-		>
-			<Swords class="size-5" aria-hidden="true" />
-			<span>Customy 5v5</span>
-		</a>
+		<Logotype class="w-24 hover:text-[#C79B3B]"/>
+
+		<ConnectorIndicator />
 
 		<div class="flex items-center gap-1.5 overflow-x-auto">
 			{#each navItems as item (item.href)}
 				<Button
 					href={item.href}
-					variant={currentPath === item.href ? 'secondary' : 'outline'}
-					class={currentPath === item.href ? 'border border-foreground/30' : undefined}
+					variant={'ghost'}
+					class={cn("poppins border border-transparent",currentPath === item.href ? 'border-border' : undefined)}
 					size="sm"
 					aria-current={currentPath === item.href ? 'page' : undefined}
 				>
-					<item.icon aria-hidden="true" />
+					<!-- <item.icon aria-hidden="true" /> -->
 					<span class="hidden sm:inline">{item.label}</span>
 				</Button>
 			{/each}
 		</div>
 
-		<div class="ml-auto flex shrink-0 items-center gap-2">
+		<div class="ml-auto flex shrink-0 items-center gap-2 poppins">
 			{#if authState.user.admin}
 				<Button
 					size="sm"
-					variant={authState.previewAsMember ? 'secondary' : 'outline'}
+					variant={authState.previewAsMember ? 'secondary' : 'ghost'}
 					class={authState.previewAsMember ? 'border border-amber-500/50 text-amber-700 dark:text-amber-400' : undefined}
 					aria-pressed={authState.previewAsMember}
 					title={authState.previewAsMember
@@ -100,32 +98,17 @@
 				</Button>
 			{/if}
 
-			<ConnectorIndicator />
-
-			<Button
-				size="icon-sm"
-				aria-label={isDark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}
-				title={isDark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}
-				onclick={toggleTheme}
-			>
-				{#if isDark}
-					<Sun aria-hidden="true" />
-				{:else}
-					<Moon aria-hidden="true" />
-				{/if}
-			</Button>
-
 			{#if authState.loading}
 				<span class="text-xs text-muted-foreground" role="status">Ładowanie…</span>
 			{:else if authState.user.id}
 				<div
-					class="flex h-8 items-center overflow-hidden rounded-md border bg-background text-sm shadow-xs dark:border-input dark:bg-input/30"
+					class="flex h-8 items-center overflow-hidden rounded-md border text-sm shadow-xs dark:border-input"
 				>
 					<div class="flex h-full min-w-0 items-center gap-2 px-2.5" title={displayNick}>
 						<img
 							src={avatarSrc}
 							alt=""
-							class="size-5 shrink-0 rounded-full object-cover"
+							class="size-6 shrink-0 rounded-full object-cover"
 							onerror={() => (avatarFailed = true)}
 						/>
 						<span class="max-w-32 truncate font-medium sm:max-w-44">{displayNick}</span>
@@ -135,7 +118,7 @@
 						data-sveltekit-reload
 						variant="ghost"
 						size="icon-sm"
-						class="h-full w-8 rounded-none border-l hover:bg-accent hover:text-accent-foreground dark:border-input dark:hover:bg-input/50"
+						class="h-full w-8 rounded-none border-l hover:bg-accent hover:text-accent-foreground dark:border-input dark:hover:bg-input/50 opacity-30 hover:opacity-100"
 						aria-label="Wyloguj z Discorda"
 						title="Wyloguj z Discorda"
 					>
@@ -151,5 +134,20 @@
 			{/if}
 
 		</div>
+
 	</nav>
+
+	{#if authState.user.admin && authState.previewAsMember}
+		<div
+			role="status"
+			class="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-800 dark:text-amber-300"
+		>
+			<div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
+				<span class="inline-flex items-center gap-1.5 justify-center">
+					<Eye class="size-3.5" aria-hidden="true" />
+					Podgląd jako zwykły użytkownik - elementy administratora są ukryte.
+				</span>
+			</div>
+		</div>
+	{/if}
 </header>

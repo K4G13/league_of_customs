@@ -237,10 +237,7 @@
 <section class="space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div class="space-y-1">
-			<h1 class="text-2xl font-semibold tracking-tight">Drużyny</h1>
-			<p class="text-sm text-muted-foreground">
-				Wybierz 10 graczy, wylosuj kapitanów i ułóż składy na customa.
-			</p>
+			<h1 class="text-4xl font-semibold tracking-tight poppins">Teams maker</h1>
 		</div>
 
 		<div class="flex flex-wrap items-center gap-2">

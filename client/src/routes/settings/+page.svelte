@@ -7,9 +7,11 @@
 		Eye,
 		EyeOff,
 		Link2,
+		Moon,
 		RefreshCw,
 		Save,
 		Shield,
+		Sun,
 		Terminal,
 		Trash2,
 		Unlink,
@@ -50,6 +52,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { nextSort, sortRows, type SortState } from '#lib/sorting.js';
 	import type { PlayerDisplayMode } from '#lib/types.js';
+	import { themeState, toggleTheme } from '#lib/theme.svelte.js';
 
 	type LinkedSortField = 'nick' | 'lol';
 	type MatchSortField = 'date' | 'id';
@@ -57,6 +60,8 @@
 	let selectedPuuid = $state('');
 	let guildId = $state('');
 	let roleName = $state('');
+
+	const isDark = $derived(themeState.current === 'dark');
 
 	let linkStatus = $state({ text: '', isError: false });
 	let displayStatus = $state({ text: '', isError: false });
@@ -112,7 +117,7 @@
 		},
 		{
 			value: 'both',
-			label: 'Discord i League of Legends',
+			label: 'Discord + League of Legends',
 			description: 'Pokazuj obie tożsamości naraz',
 			searchText: 'oba both razem discord lol',
 		},
@@ -360,53 +365,47 @@
 
 <section class="mx-auto max-w-4xl space-y-6">
 	<div class="space-y-1">
-		<h1 class="text-2xl font-semibold tracking-tight">Ustawienia</h1>
-		<p class="text-sm text-muted-foreground">
-			Zarządzaj wyświetlaniem graczy, połączeniem konta oraz konfiguracją serwera.
-		</p>
+		<h1 class="text-4xl font-semibold tracking-tight poppins">Ustawienia</h1>
 	</div>
 
-	<!-- Wyświetlanie graczy -->
+	<!-- Wyświetlanie graczy + theme -->
 	<Card>
-		<CardHeader>
-			<CardTitle class="flex items-center gap-2">
-				<Eye class="size-4 text-muted-foreground" aria-hidden="true" />
-				Wyświetlanie graczy
-			</CardTitle>
-			<CardDescription>
-				Wybierz, który nick i ikona mają się pokazywać w rankingu, drużynach i tabelach. Zapisywane
-				lokalnie w tej przeglądarce.
-			</CardDescription>
-		</CardHeader>
-		<CardContent class="space-y-3">
-			<div class="max-w-md space-y-1.5">
-				<label for="display-mode-select" class="text-xs font-medium text-muted-foreground">
-					Tryb wyświetlania
+		<CardContent class="flex flex-col gap-4 sm:flex-row">
+			<div class="flex-1 space-y-1.5 sm:max-w-md">
+				<label for="display-mode-select" class="block text-xs font-medium text-muted-foreground">
+					Tryb wyświetlania graczy
 				</label>
 				<SearchableSelect
 					id="display-mode-select"
+					ariaLabel="Tryb wyświetlania"
+					searchable={false}
 					options={displayModeOptions}
 					value={preferencesState.playerDisplayMode}
-					searchPlaceholder="Filtruj tryb…"
 					onSelect={(val) => handleDisplayModeChange(val as PlayerDisplayMode)}
 				/>
 			</div>
 
-			{#if displayStatus.text}
-				<p
-					role="status"
-					class={displayStatus.isError
-						? 'text-xs text-destructive'
-						: 'text-xs text-emerald-600 dark:text-emerald-400'}
+			<div class="flex-1 space-y-1.5 sm:max-w-md">
+				<label for="theme-mode" class="block text-xs font-medium text-muted-foreground">
+					Motyw
+				</label>
+				<Button
+					id="theme-mode"
+					variant="outline"
+					class="h-9 w-full justify-start"
+					aria-label={isDark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}
+					onclick={toggleTheme}
 				>
-					{displayStatus.text}
-				</p>
-			{/if}
-			{#if preferencesState.error}
-				<p role="alert" class="text-xs text-destructive">{preferencesState.error}</p>
-			{/if}
+					{#if isDark}
+						<Sun aria-hidden="true" /> Włącz jasny motyw
+					{:else}
+						<Moon aria-hidden="true" /> Włącz ciemny motyw
+					{/if}
+				</Button>
+			</div>
 		</CardContent>
 	</Card>
+	
 
 	<!-- Połączenie konta Discord ↔ LoL -->
 	{#if authState.user.member}

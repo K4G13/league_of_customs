@@ -5,6 +5,7 @@
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import type { MatchSummary } from '#lib/types.js';
+    import { cn } from '#lib/utils.ts';
 
 	let {
 		match,
@@ -38,13 +39,13 @@
 					hour: '2-digit',
 					minute: '2-digit',
 				})
-			: '—',
+			: '-',
 	);
 
 	const formattedDuration = $derived(
 		match.duration != null
 			? `${Math.floor(match.duration / 60)}:${String(match.duration % 60).padStart(2, '0')}`
-			: '—',
+			: '-',
 	);
 </script>
 
@@ -73,31 +74,30 @@
 		</div>
 
 		<div
-			class="flex min-w-16 items-center justify-center gap-1 text-sm font-semibold tabular-nums lg:justify-self-center"
+			class="flex min-w-16 items-center justify-center gap-2 tabular-nums lg:justify-self-center text-xl"
 			aria-label={`Wynik zabójstw: ${blueKills} do ${redKills}`}
 		>
-			<span class={blueWon ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'}>
+			<span class={blueWon ? 'font-bold' : 'text-muted-foreground'}>
 				{blueKills}
 			</span>
-			<span class="text-muted-foreground">:</span>
-			<span class={redWon ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'}>
+			<span class="text-muted-foreground">|</span>
+			<span class={redWon ? 'font-bold' : 'text-muted-foreground'}>
 				{redKills}
 			</span>
 		</div>
 
 		<div class="flex flex-wrap items-center gap-2 lg:justify-self-end">
 			<div
-				class={`flex items-center gap-1.5 rounded-md border px-1.5 py-1 transition-colors ${
-					blueWon ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-transparent'
-				}`}
+				class={cn(
+					'flex items-center gap-1.5 rounded-md px-1.5 py-1 transition-all duration-300',
+					blueWon && [
+						'border',
+						'bg-gradient-to-r from-emerald-500/30 to-green-500/15',
+						'dark:bg-gradient-to-r dark:from-lime-500/15 dark:to-lime-500/10'
+					]
+				)}
 				aria-label={blueWon ? 'Drużyna niebieska — wygrana' : 'Drużyna niebieska — przegrana'}
 			>
-				{#if blueWon}
-					<Trophy
-						class="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
-						aria-hidden="true"
-					/>
-				{/if}
 				<div class="flex items-center gap-1">
 					{#each blueTeam as player (player.pid)}
 						<img
@@ -114,9 +114,14 @@
 			<span class="text-xs font-semibold tracking-wider text-muted-foreground uppercase">vs</span>
 
 			<div
-				class={`flex items-center gap-1.5 rounded-md border px-1.5 py-1 transition-colors ${
-					redWon ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-transparent'
-				}`}
+				class={cn(
+					'flex items-center gap-1.5 rounded-md px-1.5 py-1 transition-all duration-300',
+					redWon && [
+						'border',
+						'bg-gradient-to-r from-emerald-500/30 to-green-500/15',
+						'dark:bg-gradient-to-r dark:from-lime-500/15 dark:to-lime-500/10'
+					]
+				)}
 				aria-label={redWon ? 'Drużyna czerwona — wygrana' : 'Drużyna czerwona — przegrana'}
 			>
 				<div class="flex items-center gap-1">
@@ -130,12 +135,6 @@
 						/>
 					{/each}
 				</div>
-				{#if redWon}
-					<Trophy
-						class="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
-						aria-hidden="true"
-					/>
-				{/if}
 			</div>
 		</div>
 	</button>

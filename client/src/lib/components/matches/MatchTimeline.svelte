@@ -184,7 +184,7 @@
 		activeEvent?.team === 100
 			? 'stroke-sky-500/75'
 			: activeEvent?.team === 200
-				? 'stroke-rose-500/75'
+				? 'stroke-red-500/75'
 				: 'stroke-foreground/45',
 	);
 
@@ -262,7 +262,7 @@
 				team === 100
 					? 'fill-sky-500 stroke-background'
 					: team === 200
-						? 'fill-rose-500 stroke-background'
+						? 'fill-red-500 stroke-background'
 						: 'fill-muted-foreground stroke-background';
 
 			return {
@@ -417,7 +417,7 @@
 					cluster.team === 100
 						? 'fill-sky-500 stroke-background'
 						: cluster.team === 200
-							? 'fill-rose-500 stroke-background'
+							? 'fill-red-500 stroke-background'
 							: 'fill-foreground stroke-background',
 			};
 		}),
@@ -455,7 +455,7 @@
 
 	function teamRingClass(team: 100 | 200 | null): string {
 		if (team === 100) return 'border-sky-500/60';
-		if (team === 200) return 'border-rose-500/60';
+		if (team === 200) return 'border-red-500/60';
 		return 'border-border';
 	}
 
@@ -511,13 +511,13 @@
 						<span class="text-sky-600 dark:text-sky-400">
 							Niebiescy: {Math.round(focusPoint.blueGold).toLocaleString('pl-PL')} zł
 						</span>
-						<span class="text-rose-600 dark:text-rose-400">
+						<span class="text-red-600 dark:text-red-400">
 							Czerwoni: {Math.round(focusPoint.redGold).toLocaleString('pl-PL')} zł
 						</span>
 						<span
 							class={focusPoint.diff >= 0
 								? 'font-semibold text-sky-600 dark:text-sky-400'
-								: 'font-semibold text-rose-600 dark:text-rose-400'}
+								: 'font-semibold text-red-600 dark:text-red-400'}
 						>
 							{focusPoint.diff >= 0 ? 'Niebiescy' : 'Czerwoni'} +
 							{Math.abs(Math.round(focusPoint.diff)).toLocaleString('pl-PL')} zł
@@ -535,7 +535,7 @@
 						Niebiescy
 					</span>
 					<span class="inline-flex items-center gap-1">
-						<span class="size-2 rounded-full bg-rose-500"></span>
+						<span class="size-2 rounded-full bg-red-500"></span>
 						Czerwoni
 					</span>
 				</div>
@@ -596,13 +596,13 @@
 							x={PAD_LEFT - 8}
 							y={PAD_TOP + CHART_HEIGHT + 4}
 							text-anchor="end"
-							class="fill-rose-500 text-[10px]"
+							class="fill-red-500 text-[10px]"
 						>
 							+{formatGoldShort(niceDiffLimit)}
 						</text>
 
 						<path d={diffAreaPath} clip-path={`url(#${clipId}-top)`} class="fill-sky-500/20" />
-						<path d={diffAreaPath} clip-path={`url(#${clipId}-bottom)`} class="fill-rose-500/20" />
+						<path d={diffAreaPath} clip-path={`url(#${clipId}-bottom)`} class="fill-red-500/20" />
 
 						<polyline
 							fill="none"
@@ -616,7 +616,7 @@
 							stroke-width="2"
 							points={diffLinePoints}
 							clip-path={`url(#${clipId}-bottom)`}
-							class="stroke-rose-500"
+							class="stroke-red-500"
 						/>
 					{:else}
 						{#each [0, 0.25, 0.5, 0.75, 1] as step (step)}
@@ -639,7 +639,7 @@
 						{/each}
 
 						<polyline fill="none" stroke-width="2" points={blueLinePoints} class="stroke-sky-500" />
-						<polyline fill="none" stroke-width="2" points={redLinePoints} class="stroke-rose-500" />
+						<polyline fill="none" stroke-width="2" points={redLinePoints} class="stroke-red-500" />
 					{/if}
 
 					<!-- Kursor wykresu złota (hover na wykresie lub zdarzeniu / zoomie) -->
@@ -660,7 +660,7 @@
 								r="4.5"
 								class={focusPoint.diff >= 0
 									? 'fill-sky-500 stroke-background'
-									: 'fill-rose-500 stroke-background'}
+									: 'fill-red-500 stroke-background'}
 								stroke-width="2"
 							/>
 						{:else}
@@ -675,7 +675,7 @@
 								cx={xForTime(focusPoint.t)}
 								cy={yForTotal(focusPoint.redGold)}
 								r="4.5"
-								class="fill-rose-500 stroke-background"
+								class="fill-red-500 stroke-background"
 								stroke-width="2"
 							/>
 						{/if}
@@ -859,7 +859,7 @@
 										/>
 									{:else}
 										<span
-											class={`size-3 rounded-full ${activeEvent.team === 100 ? 'bg-sky-500' : 'bg-rose-500'}`}
+											class={`size-3 rounded-full ${activeEvent.team === 100 ? 'bg-sky-500' : 'bg-red-500'}`}
 										></span>
 									{/if}
 

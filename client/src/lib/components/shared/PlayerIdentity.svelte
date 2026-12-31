@@ -74,48 +74,54 @@
 </script>
 
 {#snippet content()}
-	<span class={cn('inline-flex min-w-0 flex-col gap-0.5 text-left align-middle', className)}>
-		{#if showDiscord}
-			<span class="flex min-w-0 items-center gap-2">
-				<img
-					src={discordSrc}
-					alt=""
-					class={cn(avatarClass, 'shrink-0 rounded-full border object-cover')}
-					onerror={() => (discordImgFailed = true)}
-				/>
-				<span class="truncate font-medium leading-tight">
-					{discordNick || 'Użytkownik Discord'}
-				</span>
-			</span>
-		{/if}
+	<span class={cn('inline-flex min-w-0 items-center gap-2 text-left align-middle', className)}>
+		{#if showDiscord && showLeague}
+			<img
+				src={discordSrc}
+				alt=""
+				class={cn(avatarClass, 'shrink-0 rounded-full border object-cover')}
+				onerror={() => (discordImgFailed = true)}
+			/>
 
-		{#if showLeague}
-			<span class="flex min-w-0 items-center gap-2">
-				{#if lolIconSrc}
-					<img
-						src={lolIconSrc}
-						alt=""
-						class={cn(avatarClass, 'shrink-0 rounded-full border object-cover')}
-					/>
-				{:else}
-					<span
-						class={cn(
-							avatarClass,
-							'flex shrink-0 items-center justify-center rounded-full border bg-muted text-[10px] font-semibold',
-						)}
-						aria-hidden="true"
-					>
-						{(leagueName ?? '?').charAt(0).toUpperCase()}
-					</span>
-				{/if}
-				<span
-					class={cn(
-						'truncate leading-tight',
-						showDiscord ? 'text-xs text-muted-foreground' : 'font-medium',
-					)}
-				>
+			<span class="min-w-0 truncate font-medium leading-tight">
+				{discordNick || 'Użytkownik Discord'}
+				<span class="mx-1 text-muted-foreground">/</span>
+				<span class="text-foreground/70">
 					{leagueName ?? 'Nieznany gracz'}
 				</span>
+			</span>
+		{:else if showDiscord}
+			<img
+				src={discordSrc}
+				alt=""
+				class={cn(avatarClass, 'shrink-0 rounded-full border object-cover')}
+				onerror={() => (discordImgFailed = true)}
+			/>
+
+			<span class="min-w-0 truncate font-medium leading-tight">
+				{discordNick || 'Użytkownik Discord'}
+			</span>
+		{:else if showLeague}
+			{#if lolIconSrc}
+				<img
+					src={lolIconSrc}
+					alt=""
+					class={cn(avatarClass, 'shrink-0 rounded-full border object-cover')}
+				/>
+			{:else}
+				<span
+					class={cn(
+						avatarClass,
+						'flex shrink-0 items-center justify-center rounded-full border bg-muted text-[10px] font-semibold',
+					)}
+					aria-hidden="true"
+				>
+					{(leagueName ?? '?').charAt(0).toUpperCase()}
+				</span>
+			{/if}
+
+			<span class="min-w-0 truncate font-medium leading-tight">
+				{leagueName ?? 'Nieznany gracz'}
 			</span>
 		{/if}
 	</span>

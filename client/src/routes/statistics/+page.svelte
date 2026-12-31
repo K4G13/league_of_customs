@@ -165,24 +165,13 @@
 <section class="space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div class="space-y-1">
-			<h1 class="text-2xl font-semibold tracking-tight">Statystyki</h1>
+			<h1 class="text-4xl font-semibold tracking-tight poppins">Statystyki</h1>
 			<p class="text-sm text-muted-foreground">
-				Ocena 0–100: KDA 30 pkt, udział w zabójstwach 30 pkt, obrażenia/wizja 25 pkt, wygrana 15
+				Ocena 0-100: KDA 30 pkt, udział w zabójstwach 30 pkt, obrażenia/wizja 25 pkt, wygrana 15
 				pkt. Przy małej liczbie gier wynik dąży do 50.
 			</p>
 		</div>
 
-		{#if ranking.length > 0}
-			<div class="w-full sm:w-72">
-				<SearchableSelect
-					bind:value={selectedPlayerKey}
-					options={playerSelectOptions}
-					placeholder="Przejdź do profilu gracza…"
-					searchPlaceholder="Szukaj gracza…"
-					allowClear
-				/>
-			</div>
-		{/if}
 	</div>
 
 	{#if selectedPlayer}
@@ -638,12 +627,12 @@
 						Ranking
 						<Badge variant="secondary">{sortedRanking.length}</Badge>
 					</CardTitle>
-					<CardDescription>Kliknij gracza, aby zobaczyć jego szczegółowe statystyki.</CardDescription>
+					<CardDescription class="text-xs">Ocena 0-100: KDA 30 pkt, udział w zabójstwach 30 pkt, obrażenia/wizja 25 pkt, wygrana 15 pkt. Przy małej liczbie gier wynik dąży do 50.</CardDescription>
 				</div>
 				<SearchInput
 					bind:value={rankingSearch}
-					placeholder="Szukaj gracza po nicku LoL lub Discord…"
-					class="w-full sm:w-72"
+					placeholder="Szukaj gracza ..."
+					class="w-full sm:w-54"
 				/>
 			</CardHeader>
 			<CardContent>

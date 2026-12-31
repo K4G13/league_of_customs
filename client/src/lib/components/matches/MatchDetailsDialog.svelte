@@ -16,6 +16,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { nextSort, sortRows, type SortState } from '#lib/sorting.js';
 	import type { MatchPlayerBrief, MatchSummary } from '#lib/types.js';
+    import { cn } from '#lib/utils.ts';
 
 	type PlayerSortField = 'name' | 'kda' | 'dmg' | 'taken' | 'gold' | 'cs' | 'vision';
 	type DialogTab = 'summary' | 'timeline';
@@ -164,7 +165,7 @@
 
 <div
 	role="presentation"
-	class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-[2px] sm:p-4"
+	class="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-3 backdrop-blur-[2px] sm:p-8"
 	onclick={handleBackdropClick}
 >
 	<div
@@ -174,17 +175,66 @@
 		class="max-h-[90vh] w-full max-w-6xl overflow-y-auto rounded-xl border bg-popover text-popover-foreground shadow-lg"
 	>
 		<div class="sticky top-0 z-10 border-b bg-popover">
-			<div class="flex items-center justify-between gap-4 px-4 py-3">
-				<div>
+
+			<div class="relative flex h-[76px] items-center justify-between gap-4 px-4">
+				<!-- Lewa strona: tytuł -->
+				<div class="min-w-0 flex-1">
 					<h2 id="match-dialog-title" class="text-base font-semibold leading-tight">
-						Szczegóły meczu
+						Szczegóły meczu <span class="text-muted-foreground text-xs font-light">{match.id}</span>
 					</h2>
 					<p class="text-xs text-muted-foreground tabular-nums">
-						{formattedDateTime} · {formattedDuration} · ID {match.id}
+						{formattedDateTime} | {formattedDuration} 
 					</p>
 				</div>
 
-				<div class="flex items-center gap-2">
+				<!-- Środek: taby -->
+				<div
+					class="absolute left-1/2 top-1/2 flex h-10 -translate-x-1/2 -translate-y-1/2 items-center rounded-lg border border-border bg-muted/40 p-1"
+					role="tablist"
+					aria-label="Sekcje szczegółów meczu"
+				>
+					<div
+						class={`absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-md border border-foreground/20 bg-background shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+							activeTab === 'timeline' ? 'translate-x-full' : 'translate-x-0'
+						}`}
+						aria-hidden="true"
+					></div>
+
+					<Button
+						size="sm"
+						role="tab"
+						variant="ghost"
+						class={`relative z-10 h-8 min-w-36 gap-2 transition-colors duration-200 ${
+							activeTab === 'summary'
+								? 'text-foreground'
+								: 'text-muted-foreground hover:text-foreground'
+						}`}
+						aria-selected={activeTab === 'summary'}
+						onclick={() => (activeTab = 'summary')}
+					>
+						<Users size={16} aria-hidden="true" />
+						Drużyny i bany
+					</Button>
+
+					<Button
+						size="sm"
+						role="tab"
+						variant="ghost"
+						class={`relative z-10 h-8 min-w-36 gap-2 transition-colors duration-200 ${
+							activeTab === 'timeline'
+								? 'text-foreground'
+								: 'text-muted-foreground hover:text-foreground'
+						}`}
+						aria-selected={activeTab === 'timeline'}
+						onclick={() => (activeTab = 'timeline')}
+					>
+						<TrendingUp size={16} aria-hidden="true" />
+						Przebieg gry
+					</Button>
+				</div>
+
+				<!-- Prawa strona: akcje -->
+				<div class="flex shrink-0 items-center gap-2">
 					{#if canManage && onToggleExclude}
 						<Button
 							size="icon-sm"
@@ -202,435 +252,458 @@
 							{/if}
 						</Button>
 					{/if}
+
 					<Button size="icon-sm" aria-label="Zamknij szczegóły meczu" onclick={onClose}>
 						<X aria-hidden="true" />
 					</Button>
 				</div>
 			</div>
 
-			<div class="flex items-center gap-1.5 px-4 pb-3" role="tablist" aria-label="Sekcje szczegółów meczu">
-				<Button
-					size="sm"
-					role="tab"
-					variant={activeTab === 'summary' ? 'secondary' : 'outline'}
-					class={activeTab === 'summary' ? 'border border-foreground/30' : undefined}
-					aria-selected={activeTab === 'summary'}
-					onclick={() => (activeTab = 'summary')}
-				>
-					<Users aria-hidden="true" />
-					Drużyny i bany
-				</Button>
-				<Button
-					size="sm"
-					role="tab"
-					variant={activeTab === 'timeline' ? 'secondary' : 'outline'}
-					class={activeTab === 'timeline' ? 'border border-foreground/30' : undefined}
-					aria-selected={activeTab === 'timeline'}
-					onclick={() => (activeTab = 'timeline')}
-				>
-					<TrendingUp aria-hidden="true" />
-					Przebieg gry
-				</Button>
-			</div>
+			
 		</div>
 
 		<div class="space-y-4 p-4">
 			{#if activeTab === 'summary'}
-			{#each teams as team (team.id)}
-				<section
-					class={`overflow-hidden rounded-lg border ${
-						team.won ? 'border-emerald-500/40' : 'border-border'
-					}`}
-				>
-					<header
-						class={`flex flex-wrap items-center justify-between gap-4 border-b px-4 py-2 text-xs font-semibold ${
+				{#each teams as team (team.id)}
+					<section
+						class={cn(
+							'overflow-hidden rounded-lg border transition-colors duration-300',
 							team.won
-								? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-								: 'bg-muted/50 text-muted-foreground'
-						}`}
+								? 'border-emerald-500/30 bg-gradient-to-br from-emerald-500/[0.07] via-background/40 to-background/60 dark:border-lime-400/25 dark:from-lime-400/[0.09] dark:via-emerald-500/[0.04] dark:to-background/50'
+								: 'border-border bg-background/50'
+						)}
 					>
-						<div class="flex items-center gap-2">
-							<span>{team.label}</span>
-							{#if team.won}
-								<span class="inline-flex items-center gap-1">
-									<Trophy class="size-3.5" aria-hidden="true" />
-									Wygrana
-								</span>
-							{:else}
-								<span>Przegrana</span>
-							{/if}
-						</div>
-						<div class="flex items-center gap-4 tabular-nums">
-							<span>{team.kills} / {team.deaths} / {team.assists}</span>
-							<span>{formatNumber(team.gold)} zł</span>
-						</div>
-					</header>
+						<div class="overflow-x-auto">
+							<div class="min-w-[920px]">
+								<header
+									class={cn(
+										'grid grid-cols-[24%_10%_12%_12%_8%_7%_8%_19%] items-center border-b px-0 py-1 transition-colors duration-300',
+										team.won
+											? 'border-emerald-500/20 bg-gradient-to-r from-emerald-500/10 via-green-500/5 to-transparent dark:border-lime-400/20 dark:from-lime-400/15 dark:via-emerald-500/10 dark:to-transparent'
+											: 'border-border bg-muted/20'
+									)}
+								>
+									<div class="flex items-center gap-2 px-3">
+										{#if team.won}
+											<span class="text-xs font-semibold text-emerald-700 dark:text-lime-300">
+												Wygrana
+											</span>
+										{:else}
+											<span class="text-xs font-medium text-muted-foreground">
+												Przegrana
+											</span>
+										{/if}
+									</div>
 
-					<div class="overflow-x-auto">
-						<table class="w-full min-w-[920px] table-fixed border-collapse text-sm">
-							<colgroup>
-								<col class="w-[24%]" />
-								<col class="w-[10%]" />
-								<col class="w-[12%]" />
-								<col class="w-[12%]" />
-								<col class="w-[8%]" />
-								<col class="w-[7%]" />
-								<col class="w-[8%]" />
-								<col class="w-[19%]" />
-							</colgroup>
-							<thead>
-								<tr class="border-b bg-muted/25 text-xs font-medium text-muted-foreground">
-									<th class="px-3 py-2 text-left">
-										<SortableHeader
-											field="name"
-											label="Gracz"
-											sortField={sort.field}
-											sortDirection={sort.direction}
-											onSort={handleSort}
-										/>
-									</th>
-									<th class="px-3 py-2 text-center">
-										<SortableHeader
-											field="kda"
-											label="K/D/A"
-											align="center"
-											sortField={sort.field}
-											sortDirection={sort.direction}
-											onSort={handleSort}
-										/>
-									</th>
-									<th class="px-3 py-2 text-right">
-										<SortableHeader
-											field="dmg"
-											label="Obrażenia"
-											align="right"
-											sortField={sort.field}
-											sortDirection={sort.direction}
-											onSort={handleSort}
-										/>
-									</th>
-									<th class="px-3 py-2 text-right">
-										<SortableHeader
-											field="taken"
-											label="Otrzymane"
-											align="right"
-											sortField={sort.field}
-											sortDirection={sort.direction}
-											onSort={handleSort}
-										/>
-									</th>
-									<th class="px-3 py-2 text-right">
-										<SortableHeader
-											field="gold"
-											label="Złoto"
-											align="right"
-											sortField={sort.field}
-											sortDirection={sort.direction}
-											onSort={handleSort}
-										/>
-									</th>
-									<th class="px-3 py-2 text-right">
-										<SortableHeader
-											field="cs"
-											label="CS"
-											align="right"
-											sortField={sort.field}
-											sortDirection={sort.direction}
-											onSort={handleSort}
-										/>
-									</th>
-									<th class="px-3 py-2 text-right">
-										<SortableHeader
-											field="vision"
-											label="Wizja"
-											align="right"
-											sortField={sort.field}
-											sortDirection={sort.direction}
-											onSort={handleSort}
-										/>
-									</th>
-									<th class="px-3 py-2 text-right">Build</th>
-								</tr>
-							</thead>
-							<tbody class="divide-y">
-								{#each team.players as player (player.pid)}
-									<tr class="transition-colors hover:bg-muted/30">
-										<td class="px-3 py-2.5">
-											<div class="flex items-center gap-2">
-												<img
-													src={championIconUrl(player.champ)}
-													alt={getChampionName(player.champ)}
-													title={getChampionName(player.champ)}
-													class="size-8 shrink-0 rounded-md border object-cover"
+									<div class="px-3 text-center">
+										<span class="text-xs font-semibold">
+											{team.kills} / {team.deaths} / {team.assists}
+										</span>
+									</div>
+
+									<div></div>
+									<div></div>
+
+									<div class="px-2 text-right">
+										<span class="text-xs font-semibold tabular-nums">
+											{formatNumber(team.gold)}
+										</span>
+									</div>
+
+									<div></div>
+									<div></div>
+									<div></div>
+								</header>
+
+								<table class="w-full table-fixed border-collapse bg-transparent text-sm">
+									<colgroup>
+										<col class="w-[24%]" />
+										<col class="w-[10%]" />
+										<col class="w-[12%]" />
+										<col class="w-[12%]" />
+										<col class="w-[8%]" />
+										<col class="w-[7%]" />
+										<col class="w-[8%]" />
+										<col class="w-[19%]" />
+									</colgroup>
+
+									<thead class="bg-background/45 backdrop-blur-md">
+										<tr class="border-b border-border/50 text-xs font-medium text-muted-foreground">
+											<th class="px-3 py-2 text-left">
+												<SortableHeader
+													field="name"
+													label="Gracz"
+													sortField={sort.field}
+													sortDirection={sort.direction}
+													onSort={handleSort}
 												/>
+											</th>
 
-												{#if profileIconUrl(championState.version, player.avatar)}
-													<img
-														src={profileIconUrl(championState.version, player.avatar)}
-														alt=""
-														class="size-7 shrink-0 rounded-full border object-cover"
-													/>
-												{:else}
-													<span
-														class="flex size-7 shrink-0 items-center justify-center rounded-full border bg-muted text-xs font-semibold"
-														aria-hidden="true"
-													>
-														{player.name.charAt(0).toUpperCase()}
-													</span>
-												{/if}
+											<th class="px-3 py-2 text-center">
+												<SortableHeader
+													field="kda"
+													label="K/D/A"
+													align="center"
+													sortField={sort.field}
+													sortDirection={sort.direction}
+													onSort={handleSort}
+												/>
+											</th>
 
-												<div class="min-w-0 flex-1">
-													<p class="truncate font-medium leading-tight">{player.name}</p>
-													<div class="flex items-center gap-2 text-xs text-muted-foreground">
-														<span class="inline-flex items-center gap-1">
-															{#if roleIconUrl(player.role)}
-																<img
-																	src={roleIconUrl(player.role)}
-																	alt=""
-																	class="size-3.5 opacity-80 dark:invert"
-																/>
-															{/if}
-															<span>{player.role ? (ROLE_LABELS[player.role] ?? player.role) : 'Nieznana'}</span>
-														</span>
+											<th class="px-3 py-2 text-right">
+												<SortableHeader
+													field="dmg"
+													label="Obrażenia"
+													align="right"
+													sortField={sort.field}
+													sortDirection={sort.direction}
+													onSort={handleSort}
+												/>
+											</th>
 
-														{#if hasRunes(player)}
-															<button
-																type="button"
-																onclick={() => (selectedRunePlayer = player)}
-																title={`Pokaż wszystkie runy gracza ${player.name}`}
-																aria-label={`Pokaż wszystkie runy gracza ${player.name}`}
-																class="inline-flex cursor-pointer items-center gap-0.5 rounded border bg-background px-1 py-0.5 transition-colors hover:bg-accent"
-															>
-																{#if runeIconUrl(getRuneInfo(player.runes?.primary.selections?.[0] ?? player.runes?.primary.style)?.icon)}
-																	<img
-																		src={runeIconUrl(getRuneInfo(player.runes?.primary.selections?.[0] ?? player.runes?.primary.style)?.icon)}
-																		alt=""
-																		class="size-4 object-contain"
-																	/>
-																{/if}
-																{#if runeIconUrl(getRuneInfo(player.runes?.secondary.style)?.icon)}
-																	<img
-																		src={runeIconUrl(getRuneInfo(player.runes?.secondary.style)?.icon)}
-																		alt=""
-																		class="size-3.5 object-contain opacity-85"
-																	/>
-																{/if}
-															</button>
-														{/if}
-													</div>
-												</div>
-											</div>
-										</td>
+											<th class="px-3 py-2 text-right">
+												<SortableHeader
+													field="taken"
+													label="Otrzymane"
+													align="right"
+													sortField={sort.field}
+													sortDirection={sort.direction}
+													onSort={handleSort}
+												/>
+											</th>
 
-										<td class="px-3 py-2.5 text-center tabular-nums">
-											<p class="text-xs font-medium leading-tight">
-												{player.k ?? 0}/{player.d ?? 0}/{player.a ?? 0}
-											</p>
-											<p class="text-[11px] text-muted-foreground">{formatKdaRatio(player)}</p>
-										</td>
+											<th class="px-3 py-2 text-right">
+												<SortableHeader
+													field="gold"
+													label="Złoto"
+													align="right"
+													sortField={sort.field}
+													sortDirection={sort.direction}
+													onSort={handleSort}
+												/>
+											</th>
 
-										<td class="px-3 py-2.5 tabular-nums">
-											<div class="space-y-1">
-												<p class="text-right text-xs font-medium">{formatNumber(player.dmg)}</p>
-												<div class="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-													<div
-														class="h-full rounded-full bg-rose-500/80"
-														style={`width: ${barWidth(player.dmg, maxDamage)}%`}
-													></div>
-												</div>
-											</div>
-										</td>
+											<th class="px-3 py-2 text-right">
+												<SortableHeader
+													field="cs"
+													label="CS"
+													align="right"
+													sortField={sort.field}
+													sortDirection={sort.direction}
+													onSort={handleSort}
+												/>
+											</th>
 
-										<td class="px-3 py-2.5 tabular-nums">
-											<div class="space-y-1">
-												<p class="text-right text-xs font-medium">{formatNumber(player.taken)}</p>
-												<div class="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-													<div
-														class="h-full rounded-full bg-muted-foreground/60"
-														style={`width: ${barWidth(player.taken, maxTaken)}%`}
-													></div>
-												</div>
-											</div>
-										</td>
+											<th class="px-3 py-2 text-right">
+												<SortableHeader
+													field="vision"
+													label="Wizja"
+													align="right"
+													sortField={sort.field}
+													sortDirection={sort.direction}
+													onSort={handleSort}
+												/>
+											</th>
 
-										<td class="px-3 py-2.5 text-right text-xs font-medium tabular-nums">
-											{formatNumber(player.gold)}
-										</td>
+											<th class="px-3 py-2 text-right">Build</th>
+										</tr>
+									</thead>
 
-										<td class="px-3 py-2.5 text-right tabular-nums">
-											<p class="text-xs font-medium leading-tight">{player.cs ?? 0}</p>
-											<p class="text-[11px] text-muted-foreground">{formatCsPerMin(player.cs)}/m</p>
-										</td>
-
-										<td
-											class="px-3 py-2.5 text-right tabular-nums"
-											title={`Wardy: ${player.wards ?? 0} · Control: ${player.pinks ?? 0} · Zniszczone: ${player.cleared ?? 0}`}
-										>
-											<p class="text-xs font-medium leading-tight">{player.vision ?? 0}</p>
-											<p class="text-[11px] text-muted-foreground">
-												{player.wards ?? 0}/{player.pinks ?? 0}/{player.cleared ?? 0}
-											</p>
-										</td>
-
-										<td class="px-3 py-2.5">
-											<div class="flex items-center justify-end gap-1" aria-label={`Przedmioty gracza ${player.name}`}>
-												{#each Array.from({ length: 7 }, (_, index) => player.items?.[index] ?? 0) as itemId, index (index)}
-													{#if itemIconUrl(championState.version, itemId)}
+									<tbody class="divide-y divide-border/40">
+										{#each team.players as player (player.pid)}
+											<tr class="bg-background/15 transition-colors hover:bg-background/50">
+												<td class="px-3 py-2.5">
+													<div class="flex items-center gap-2">
 														<img
-															src={itemIconUrl(championState.version, itemId)}
-															alt=""
-															title={`Przedmiot ${itemId}`}
+															src={championIconUrl(player.champ)}
+															alt={getChampionName(player.champ)}
+															title={getChampionName(player.champ)}
+															class="size-8 shrink-0 rounded-md border object-cover"
+														/>
+
+														<div class="min-w-0 flex-1">
+															<div class="flex items-center gap-2 text-xs text-muted-foreground">
+
+																{#if player.role && roleIconUrl(player.role)}
+																	<img
+																		src={roleIconUrl(player.role)}
+																		alt=""
+																		title={ROLE_LABELS[player.role] ?? player.role}
+																		class="size-5 shrink-0 object-contain"
+																	/>
+																{/if}
+
+																<p class="truncate font-medium leading-tight">
+																	{player.name}
+																</p>
+
+																{#if hasRunes(player)}
+																	<button
+																		type="button"
+																		onclick={() => (selectedRunePlayer = player)}
+																		title={`Pokaż wszystkie runy gracza ${player.name}`}
+																		aria-label={`Pokaż wszystkie runy gracza ${player.name}`}
+																		class="inline-flex cursor-pointer items-center gap-0.5 rounded border border-border/60 bg-background/50 px-1 py-0.5 transition-colors hover:bg-accent"
+																	>
+																		{#if runeIconUrl(getRuneInfo(player.runes?.primary.selections?.[0] ?? player.runes?.primary.style)?.icon)}
+																			<img
+																				src={runeIconUrl(getRuneInfo(player.runes?.primary.selections?.[0] ?? player.runes?.primary.style)?.icon)}
+																				alt=""
+																				class="size-4 object-contain"
+																			/>
+																		{/if}
+
+																		{#if runeIconUrl(getRuneInfo(player.runes?.secondary.style)?.icon)}
+																			<img
+																				src={runeIconUrl(getRuneInfo(player.runes?.secondary.style)?.icon)}
+																				alt=""
+																				class="size-3.5 object-contain opacity-85"
+																			/>
+																		{/if}
+																	</button>
+																{/if}
+															</div>
+														</div>
+													</div>
+												</td>
+
+												<td class="px-3 py-2.5 text-center tabular-nums">
+													<p class="text-xs font-medium leading-tight">
+														{player.k ?? 0}/{player.d ?? 0}/{player.a ?? 0}
+													</p>
+													<p class="text-[11px] text-muted-foreground">
+														{formatKdaRatio(player)}
+													</p>
+												</td>
+
+												<td class="px-3 py-2.5 tabular-nums">
+													<div class="space-y-1">
+														<p class="text-right text-xs font-medium">
+															{formatNumber(player.dmg)}
+														</p>
+														<div class="h-1.5 w-full overflow-hidden rounded-full bg-muted/70">
+															<div
+																class="h-full rounded-full bg-red-500/80"
+																style={`width: ${barWidth(player.dmg, maxDamage)}%`}
+															></div>
+														</div>
+													</div>
+												</td>
+
+												<td class="px-3 py-2.5 tabular-nums">
+													<div class="space-y-1">
+														<p class="text-right text-xs font-medium">
+															{formatNumber(player.taken)}
+														</p>
+														<div class="h-1.5 w-full overflow-hidden rounded-full bg-muted/70">
+															<div
+																class="h-full rounded-full bg-muted-foreground/60"
+																style={`width: ${barWidth(player.taken, maxTaken)}%`}
+															></div>
+														</div>
+													</div>
+												</td>
+
+												<td class="px-3 py-2.5 text-right text-xs font-medium tabular-nums">
+													{formatNumber(player.gold)}
+												</td>
+
+												<td class="px-3 py-2.5 text-right tabular-nums">
+													<p class="text-xs font-medium leading-tight">
+														{player.cs ?? 0}
+													</p>
+													<p class="text-[11px] text-muted-foreground">
+														{formatCsPerMin(player.cs)}/m
+													</p>
+												</td>
+
+												<td
+													class="px-3 py-2.5 text-right tabular-nums"
+													title={`Wardy: ${player.wards ?? 0} · Control: ${player.pinks ?? 0} · Zniszczone: ${player.cleared ?? 0}`}
+												>
+													<p class="text-xs font-medium leading-tight">
+														{player.vision ?? 0}
+													</p>
+													<p class="text-[11px] text-muted-foreground">
+														{player.wards ?? 0}/{player.pinks ?? 0}/{player.cleared ?? 0}
+													</p>
+												</td>
+
+												<td class="px-3 py-2.5">
+													<div
+														class="flex items-center justify-end gap-1"
+														aria-label={`Przedmioty gracza ${player.name}`}
+													>
+														{#each Array.from({ length: 7 }, (_, index) => player.items?.[index] ?? 0) as itemId, index (index)}
+															{#if itemIconUrl(championState.version, itemId)}
+																<img
+																	src={itemIconUrl(championState.version, itemId)}
+																	alt=""
+																	title={`Przedmiot ${itemId}`}
+																	loading="lazy"
+																	class="size-6 rounded-sm border border-border/60 object-cover"
+																/>
+															{:else}
+																<span
+																	class="size-6 rounded-sm border border-dashed border-border/60 bg-muted/40"
+																	aria-hidden="true"
+																></span>
+															{/if}
+														{/each}
+													</div>
+												</td>
+											</tr>
+										{/each}
+									</tbody>
+								</table>
+							</div>
+						</div>
+					</section>
+				{/each}
+
+				{#if hasObjectives}
+					<section class="overflow-hidden rounded-lg border border-border bg-background/50">
+						<header class="flex items-center justify-between gap-2 border-b border-border/50 bg-background/45 px-4 py-2 text-xs font-semibold text-muted-foreground backdrop-blur-md">
+							<span>Struktury, objective'y i bany</span>
+						</header>
+
+						<div class="overflow-x-auto">
+							<table class="w-full min-w-[720px] table-fixed border-collapse bg-transparent text-sm">
+								<colgroup>
+									<col class="w-[22%]" />
+									<col class="w-[9%]" />
+									<col class="w-[9%]" />
+									<col class="w-[9%]" />
+									<col class="w-[9%]" />
+									<col class="w-[9%]" />
+									<col class="w-[9%]" />
+									<col class="w-[24%]" />
+								</colgroup>
+
+								<thead class="bg-background/45 backdrop-blur-md">
+									<tr class="border-b border-border/50 text-xs font-medium text-muted-foreground">
+										<th class="px-3 py-2 text-left">Drużyna</th>
+										<th class="px-2 py-2 text-center" title="Zniszczone wieże">Wieże</th>
+										<th class="px-2 py-2 text-center" title="Zniszczone inhibitory">Inhib.</th>
+										<th class="px-2 py-2 text-center" title="Zabite smoki">Smoki</th>
+										<th class="px-2 py-2 text-center" title="Zabite Barony">Barony</th>
+										<th class="px-2 py-2 text-center" title="Zabite Heraldy">Heraldy</th>
+										<th class="px-2 py-2 text-center" title="Zabite larwy Pustki">Larwy</th>
+										<th class="px-3 py-2 text-right">
+											<span class="inline-flex items-center gap-1">
+												<Ban class="size-3.5" aria-hidden="true" />
+												<span>Bany</span>
+											</span>
+										</th>
+									</tr>
+								</thead>
+
+								<tbody class="divide-y divide-border/40">
+									{#each teamObjectives as team (team.id)}
+										<tr class="bg-background/15 transition-colors hover:bg-background/50">
+											<td class="px-3 py-2.5">
+												<span class="inline-flex items-center gap-2 font-medium">
+													<span>{team.label}</span>
+													{#if team.won}
+														<Trophy
+															class="size-3.5 text-emerald-600 dark:text-lime-500"
+															aria-hidden="true"
+														/>
+													{/if}
+												</span>
+											</td>
+
+											<td class="px-2 py-2.5 text-center font-medium tabular-nums">
+												<span class="inline-flex items-center justify-center gap-1">
+													<img
+														src={objectiveIconUrl('tower', team.id === 200 ? 200 : 100)}
+														alt="Wieże"
+														class="size-4 shrink-0 object-contain"
+													/>
+													<span>{team.info?.tower ?? '—'}</span>
+												</span>
+											</td>
+
+											<td class="px-2 py-2.5 text-center font-medium tabular-nums">
+												<span class="inline-flex items-center justify-center gap-1">
+													<img
+														src={objectiveIconUrl('inhibitor', team.id === 200 ? 200 : 100)}
+														alt="Inhibitory"
+														class="size-4 shrink-0 object-contain"
+													/>
+													<span>{team.info?.inhib ?? '—'}</span>
+												</span>
+											</td>
+
+											<td class="px-2 py-2.5 text-center font-medium tabular-nums">
+												<span class="inline-flex items-center justify-center gap-1">
+													<img
+														src={objectiveIconUrl('dragon', team.id === 200 ? 200 : 100)}
+														alt="Smoki"
+														class="size-4 shrink-0 object-contain"
+													/>
+													<span>{team.info?.dragon ?? '—'}</span>
+												</span>
+											</td>
+
+											<td class="px-2 py-2.5 text-center font-medium tabular-nums">
+												<span class="inline-flex items-center justify-center gap-1">
+													<img
+														src={objectiveIconUrl('baron', team.id === 200 ? 200 : 100)}
+														alt="Barony"
+														class="size-4 shrink-0 object-contain"
+													/>
+													<span>{team.info?.baron ?? '—'}</span>
+												</span>
+											</td>
+
+											<td class="px-2 py-2.5 text-center font-medium tabular-nums">
+												<span class="inline-flex items-center justify-center gap-1">
+													<img
+														src={objectiveIconUrl('herald', team.id === 200 ? 200 : 100)}
+														alt="Heraldy"
+														class="size-4 shrink-0 object-contain"
+													/>
+													<span>{team.info?.herald ?? '—'}</span>
+												</span>
+											</td>
+
+											<td class="px-2 py-2.5 text-center font-medium tabular-nums">
+												<span class="inline-flex items-center justify-center gap-1">
+													<img
+														src={objectiveIconUrl('grubs')}
+														alt="Larwy Pustki"
+														class="size-4 shrink-0 object-contain opacity-90"
+													/>
+													<span>{team.info?.grubs ?? '—'}</span>
+												</span>
+											</td>
+
+											<td class="px-3 py-2.5">
+												<div class="flex items-center justify-end gap-1">
+													{#each team.info?.bans ?? [] as champId, index (`${champId}-${index}`)}
+														<img
+															src={championIconUrl(champId)}
+															alt={getChampionName(champId)}
+															title={getChampionName(champId)}
 															loading="lazy"
-															class="size-6 rounded-sm border object-cover"
+															class="size-6 rounded-sm border border-border/60 object-cover opacity-85 grayscale-[30%]"
 														/>
 													{:else}
-														<span
-															class="size-6 rounded-sm border border-dashed bg-muted/40"
-															aria-hidden="true"
-														></span>
-													{/if}
-												{/each}
-											</div>
-										</td>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					</div>
-				</section>
-			{/each}
+														<span class="text-xs text-muted-foreground">Brak</span>
+													{/each}
+												</div>
+											</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
+					</section>
+				{/if}
 
-			{#if hasObjectives}
-				<section class="overflow-hidden rounded-lg border">
-					<header class="flex items-center justify-between gap-2 border-b bg-muted/50 px-4 py-2 text-xs font-semibold text-muted-foreground">
-						<span>Struktury, objective'y i bany</span>
-					</header>
 
-					<div class="overflow-x-auto">
-						<table class="w-full min-w-[720px] table-fixed border-collapse text-sm">
-							<colgroup>
-								<col class="w-[22%]" />
-								<col class="w-[9%]" />
-								<col class="w-[9%]" />
-								<col class="w-[9%]" />
-								<col class="w-[9%]" />
-								<col class="w-[9%]" />
-								<col class="w-[9%]" />
-								<col class="w-[24%]" />
-							</colgroup>
-							<thead>
-								<tr class="border-b bg-muted/25 text-xs font-medium text-muted-foreground">
-									<th class="px-3 py-2 text-left">Drużyna</th>
-									<th class="px-2 py-2 text-center" title="Zniszczone wieże">Wieże</th>
-									<th class="px-2 py-2 text-center" title="Zniszczone inhibitory">Inhib.</th>
-									<th class="px-2 py-2 text-center" title="Zabite smoki">Smoki</th>
-									<th class="px-2 py-2 text-center" title="Zabite Barony">Barony</th>
-									<th class="px-2 py-2 text-center" title="Zabite Heraldy">Heraldy</th>
-									<th class="px-2 py-2 text-center" title="Zabite larwy Pustki">Larwy</th>
-									<th class="px-3 py-2 text-right">
-										<span class="inline-flex items-center gap-1">
-											<Ban class="size-3.5" aria-hidden="true" />
-											<span>Bany</span>
-										</span>
-									</th>
-								</tr>
-							</thead>
-							<tbody class="divide-y">
-								{#each teamObjectives as team (team.id)}
-									<tr class="transition-colors hover:bg-muted/30">
-										<td class="px-3 py-2.5">
-											<span class="inline-flex items-center gap-2 font-medium">
-												<span>{team.label}</span>
-												{#if team.won}
-													<Trophy
-														class="size-3.5 text-emerald-600 dark:text-emerald-400"
-														aria-hidden="true"
-													/>
-												{/if}
-											</span>
-										</td>
-										<td class="px-2 py-2.5 text-center font-medium tabular-nums">
-											<span class="inline-flex items-center justify-center gap-1">
-												<img
-													src={objectiveIconUrl('tower', team.id === 200 ? 200 : 100)}
-													alt="Wieże"
-													class="size-4 shrink-0 object-contain"
-												/>
-												<span>{team.info?.tower ?? '—'}</span>
-											</span>
-										</td>
-										<td class="px-2 py-2.5 text-center font-medium tabular-nums">
-											<span class="inline-flex items-center justify-center gap-1">
-												<img
-													src={objectiveIconUrl('inhibitor', team.id === 200 ? 200 : 100)}
-													alt="Inhibitory"
-													class="size-4 shrink-0 object-contain"
-												/>
-												<span>{team.info?.inhib ?? '—'}</span>
-											</span>
-										</td>
-										<td class="px-2 py-2.5 text-center font-medium tabular-nums">
-											<span class="inline-flex items-center justify-center gap-1">
-												<img
-													src={objectiveIconUrl('dragon', team.id === 200 ? 200 : 100)}
-													alt="Smoki"
-													class="size-4 shrink-0 object-contain"
-												/>
-												<span>{team.info?.dragon ?? '—'}</span>
-											</span>
-										</td>
-										<td class="px-2 py-2.5 text-center font-medium tabular-nums">
-											<span class="inline-flex items-center justify-center gap-1">
-												<img
-													src={objectiveIconUrl('baron', team.id === 200 ? 200 : 100)}
-													alt="Barony"
-													class="size-4 shrink-0 object-contain"
-												/>
-												<span>{team.info?.baron ?? '—'}</span>
-											</span>
-										</td>
-										<td class="px-2 py-2.5 text-center font-medium tabular-nums">
-											<span class="inline-flex items-center justify-center gap-1">
-												<img
-													src={objectiveIconUrl('herald', team.id === 200 ? 200 : 100)}
-													alt="Heraldy"
-													class="size-4 shrink-0 object-contain"
-												/>
-												<span>{team.info?.herald ?? '—'}</span>
-											</span>
-										</td>
-										<td class="px-2 py-2.5 text-center font-medium tabular-nums">
-											<span class="inline-flex items-center justify-center gap-1">
-												<img
-													src={objectiveIconUrl('grubs')}
-													alt="Larwy Pustki"
-													class="size-4 shrink-0 object-contain opacity-90"
-												/>
-												<span>{team.info?.grubs ?? '—'}</span>
-											</span>
-										</td>
-										<td class="px-3 py-2.5">
-											<div class="flex items-center justify-end gap-1">
-												{#each team.info?.bans ?? [] as champId, index (`${champId}-${index}`)}
-													<img
-														src={championIconUrl(champId)}
-														alt={getChampionName(champId)}
-														title={getChampionName(champId)}
-														loading="lazy"
-														class="size-6 rounded-sm border object-cover opacity-85 grayscale-[30%]"
-													/>
-												{:else}
-													<span class="text-xs text-muted-foreground">Brak</span>
-												{/each}
-											</div>
-										</td>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					</div>
-				</section>
-			{/if}
+
 			{:else}
 				<MatchTimeline {match} />
 			{/if}
