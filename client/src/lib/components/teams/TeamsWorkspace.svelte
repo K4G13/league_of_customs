@@ -772,7 +772,6 @@
 		<div class="space-y-1">
 			{#if view === 'create'}
 				<h1 class="text-4xl font-semibold tracking-tight poppins">Tworzenie drużyn</h1>
-				<p class="text-sm text-muted-foreground">Wybierz graczy i przydziel ich do dwóch drużyn.</p>
 			{:else}
 				<h1 class="text-4xl font-semibold tracking-tight poppins">Aktualna seria</h1>
 			{/if}
@@ -1022,207 +1021,260 @@
 	{/if}
 
 	{#if view === 'series'}
-	<section class="space-y-8">
-		<!-- Bany Fearless (bez Carda) -->
-		<section class="space-y-4">
-			<div class="flex flex-wrap items-center justify-between gap-3">
-				<div class="flex items-center gap-2.5">
-					<h2 class="text-lg font-semibold">Bany Fearless</h2>
-					<Badge variant="secondary">{fearlessChampionIds.length}</Badge>
-					<span class="text-xs text-muted-foreground">
-						z {selectedFearlessMatches.length} meczów
-					</span>
-				</div>
-				<div class="flex flex-wrap items-center gap-2">
-					<Popover.Root bind:open={seriesRangePopoverOpen}>
-						<Popover.Trigger>
-							{#snippet child({ props })}
-								<Button
-									{...props}
-									size="sm"
-									variant={selectedFearlessRange && selectedFearlessRange.seriesCount > 1 ? 'secondary' : 'outline'}
-									disabled={seriesOptions.length === 0}
-									onclick={openSeriesRangePopover}
-									aria-label="Wybierz zakres serii"
-								>
-									<Layers aria-hidden="true" />
-									{#if selectedFearlessRange && selectedFearlessRange.seriesCount > 1}
-										Zakres serii ({selectedFearlessRange.seriesCount})
-									{:else}
-										Zakres serii
-									{/if}
-								</Button>
-							{/snippet}
-						</Popover.Trigger>
-						<Popover.Content class="w-80 space-y-3" align="end">
-							<p class="text-sm font-medium">Zakres serii Fearless</p>
-							<div class="space-y-2.5">
-								<label class="block space-y-1">
-									<span class="text-xs font-medium text-muted-foreground">Od serii</span>
-									<select
-										bind:value={draftFromKey}
-										class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+		<section class="space-y-8">
+			<!-- Bany Fearless -->
+			<section class="space-y-4">
+				<div class="flex flex-wrap items-center justify-between gap-3">
+					<div class="flex items-center gap-2.5">
+						<h2 class="text-lg font-semibold">Bany Fearless</h2>
+						<Badge variant="secondary">{fearlessChampionIds.length}</Badge>
+						<span class="text-xs text-muted-foreground">
+							z {selectedFearlessMatches.length} meczów
+						</span>
+					</div>
+
+					<div class="flex flex-wrap items-center gap-2">
+						<Popover.Root bind:open={seriesRangePopoverOpen}>
+							<Popover.Trigger>
+								{#snippet child({ props })}
+									<Button
+										{...props}
+										size="sm"
+										variant={selectedFearlessRange && selectedFearlessRange.seriesCount > 1 ? 'secondary' : 'outline'}
+										disabled={seriesOptions.length === 0}
+										onclick={openSeriesRangePopover}
+										aria-label="Wybierz zakres serii"
 									>
-										{#each seriesOptions as option (option.value)}
-											<option value={option.value}>{option.label}</option>
-										{/each}
-									</select>
-								</label>
-								<label class="block space-y-1">
-									<span class="text-xs font-medium text-muted-foreground">Do serii</span>
-									<select
-										bind:value={draftToKey}
-										class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-									>
-										{#each seriesOptions as option (option.value)}
-											<option value={option.value}>{option.label}</option>
-										{/each}
-									</select>
-								</label>
-							</div>
-							{#if draftSeriesPreview.seriesCount > 0}
-								<p class="text-xs text-muted-foreground">
-									Wybrano: {draftSeriesPreview.seriesCount}
-									{draftSeriesPreview.seriesCount === 1 ? 'seria' : draftSeriesPreview.seriesCount < 5 ? 'serie' : 'serii'}
-									· {draftSeriesPreview.matchCount} meczów
-								</p>
-							{/if}
-							<div class="flex justify-end gap-2 pt-1">
-								<Button
-									size="sm"
-									variant="ghost"
-									onclick={() => (seriesRangePopoverOpen = false)}
-								>
-									Anuluj
-								</Button>
-								<Button
-									size="sm"
-									disabled={draftSeriesPreview.seriesCount === 0}
-									onclick={applySeriesRange}
-								>
-									Zastosuj
-								</Button>
-							</div>
-						</Popover.Content>
-					</Popover.Root>
+										<Layers aria-hidden="true" />
+										{#if selectedFearlessRange && selectedFearlessRange.seriesCount > 1}
+											Zakres serii ({selectedFearlessRange.seriesCount})
+										{:else}
+											Zakres serii
+										{/if}
+									</Button>
+								{/snippet}
+							</Popover.Trigger>
 
-					<Button
-						size="sm"
-						variant="ghost"
-						disabled={!activeSeries && !currentMatchSession}
-						onclick={resetFearlessRangeToCurrentSeries}
-					>
-						Aktualna seria
-					</Button>
-				</div>
-			</div>
+							<Popover.Content class="w-80 space-y-3" align="end">
+								<p class="text-sm font-medium">Zakres serii Fearless</p>
 
-			{#if fearlessError}
-				<p role="alert" class="text-sm text-destructive">{fearlessError}</p>
-			{/if}
-			{#if fearlessStatus}
-				<p role="status" class="text-sm text-muted-foreground">{fearlessStatus}</p>
-			{/if}
-
-			{#if !selectedFearlessRange}
-				<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-					Wybierz zakres serii, aby wyświetlić bany Fearless.
-				</p>
-			{:else if fearlessLoading}
-				<p role="status" class="py-6 text-center text-sm text-muted-foreground">
-					Ładowanie stanu Fearless…
-				</p>
-			{:else}
-				<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-					<SearchInput
-						bind:value={fearlessSearch}
-						placeholder="Sprawdź, czy postać jest w banie Fearless…"
-						class="sm:max-w-sm"
-					/>
-					{#if fearlessChampionOptions.length > 0 && isAdmin}
-						<SearchableSelect
-							options={fearlessChampionOptions}
-							bind:value={fearlessChampionToAdd}
-							placeholder="Dodaj zablokowaną postać…"
-							ariaLabel="Dodaj postać do blokady Fearless"
-							disabled={fearlessSaving}
-							onSelect={(value) => {
-								if (value) void updateFearless('add', Number(value));
-							}}
-							class="sm:max-w-xs"
-						/>
-					{/if}
-				</div>
-
-				{#if fearlessRows.length > 0}
-					<div class="grid grid-cols-6 gap-2.5 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12">
-						{#each fearlessRows as entry (entry.championId)}
-							{@const isMatch = matchesFearlessQuery(entry.name, fearlessSearch)}
-							{@const isSingleMatch = Boolean(fearlessQuery) && isMatch && matchingFearlessCount === 1}
-							<HoverCard.Root openDelay={200} closeDelay={100}>
-								<HoverCard.Trigger
-									class={`group relative aspect-square overflow-hidden rounded-lg border bg-muted/20 transition-all hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring ${
-										isSingleMatch
-											? 'fearless-single-match border-white ring-2 ring-white/80'
-											: isMatch
-												? 'hover:border-amber-500/60'
-												: 'opacity-30 grayscale'
-									}`}
-									aria-label={entry.name}
-									tabindex={0}
-								>
-									<img
-										src={championIconUrl(entry.championId)}
-										alt=""
-										class="size-full object-cover"
-									/>
-								</HoverCard.Trigger>
-								<HoverCard.Content class="space-y-2">
-									<p class="font-medium">{entry.name}</p>
-									{#if isAdmin && isCurrentFearlessSeriesSelected}
-										<Button
-											size="sm"
-											variant="destructive"
-											class="w-full"
-											disabled={fearlessSaving}
-											onclick={() => void updateFearless('remove', entry.championId)}
+								<div class="space-y-2.5">
+									<label class="block space-y-1">
+										<span class="text-xs font-medium text-muted-foreground">Od serii</span>
+										<select
+											bind:value={draftFromKey}
+											class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
 										>
-											Usuń z banów
-										</Button>
-									{/if}
-								</HoverCard.Content>
-							</HoverCard.Root>
-						{/each}
+											{#each seriesOptions as option (option.value)}
+												<option value={option.value}>{option.label}</option>
+											{/each}
+										</select>
+									</label>
+
+									<label class="block space-y-1">
+										<span class="text-xs font-medium text-muted-foreground">Do serii</span>
+										<select
+											bind:value={draftToKey}
+											class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+										>
+											{#each seriesOptions as option (option.value)}
+												<option value={option.value}>{option.label}</option>
+											{/each}
+										</select>
+									</label>
+								</div>
+
+								{#if draftSeriesPreview.seriesCount > 0}
+									<p class="text-xs text-muted-foreground">
+										Wybrano: {draftSeriesPreview.seriesCount}
+										{draftSeriesPreview.seriesCount === 1 ? 'seria' : draftSeriesPreview.seriesCount < 5 ? 'serie' : 'serii'}
+										· {draftSeriesPreview.matchCount} meczów
+									</p>
+								{/if}
+
+								<div class="flex justify-end gap-2 pt-1">
+									<Button
+										size="sm"
+										variant="ghost"
+										onclick={() => (seriesRangePopoverOpen = false)}
+									>
+										Anuluj
+									</Button>
+
+									<Button
+										size="sm"
+										disabled={draftSeriesPreview.seriesCount === 0}
+										onclick={applySeriesRange}
+									>
+										Zastosuj
+									</Button>
+								</div>
+							</Popover.Content>
+						</Popover.Root>
+
+						<Button
+							size="sm"
+							variant="ghost"
+							disabled={!activeSeries && !currentMatchSession}
+							onclick={resetFearlessRangeToCurrentSeries}
+						>
+							Aktualna seria
+						</Button>
+					</div>
+				</div>
+
+				{#if fearlessError}
+					<p role="alert" class="text-sm text-destructive">{fearlessError}</p>
+				{/if}
+
+				{#if fearlessStatus}
+					<p role="status" class="text-sm text-muted-foreground">{fearlessStatus}</p>
+				{/if}
+
+				{#if !selectedFearlessRange}
+					<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+						Wybierz zakres serii, aby wyświetlić bany Fearless.
+					</p>
+				{:else if fearlessLoading}
+					<div
+						role="status"
+						aria-label="Ładowanie banów Fearless"
+						class="space-y-4"
+					>
+						<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+							<div class="h-9 w-full animate-pulse rounded-md bg-muted sm:max-w-sm"></div>
+							<div class="h-9 w-full animate-pulse rounded-md bg-muted sm:max-w-xs"></div>
+						</div>
+
+						<div class="grid grid-cols-6 gap-2.5 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12">
+							{#each Array.from({ length: 24 }) as _, i (i)}
+								<div class="aspect-square animate-pulse rounded-lg border bg-muted/50"></div>
+							{/each}
+						</div>
 					</div>
 				{:else}
-					<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-						W wybranym zakresie nie ma jeszcze zablokowanych postaci.
-					</p>
-				{/if}
-			{/if}
-		</section>
+					<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+						<SearchInput
+							bind:value={fearlessSearch}
+							placeholder="Sprawdź, czy postać jest w banie Fearless…"
+							class="sm:max-w-sm"
+						/>
 
-		<!-- Gracze w serii z podziałem na Team Blue i Team Red -->
+						{#if fearlessChampionOptions.length > 0 && isAdmin}
+							<SearchableSelect
+								options={fearlessChampionOptions}
+								bind:value={fearlessChampionToAdd}
+								placeholder="Dodaj zablokowaną postać…"
+								ariaLabel="Dodaj postać do blokady Fearless"
+								disabled={fearlessSaving}
+								onSelect={(value) => {
+									if (value) void updateFearless('add', Number(value));
+								}}
+								class="sm:max-w-xs"
+							/>
+						{/if}
+					</div>
+
+					{#if fearlessRows.length > 0}
+						<div class="grid grid-cols-6 gap-2.5 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12">
+							{#each fearlessRows as entry (entry.championId)}
+								{@const isMatch = matchesFearlessQuery(entry.name, fearlessSearch)}
+								{@const isSingleMatch = Boolean(fearlessQuery) && isMatch && matchingFearlessCount === 1}
+
+								<HoverCard.Root openDelay={200} closeDelay={100}>
+									<HoverCard.Trigger
+										class={`group relative aspect-square overflow-hidden rounded-lg border bg-muted/20 transition-all hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring ${
+											isSingleMatch
+												? 'fearless-single-match border-white ring-2 ring-white/80'
+												: isMatch
+													? 'hover:border-amber-500/60'
+													: 'opacity-30 grayscale'
+										}`}
+										aria-label={entry.name}
+										tabindex={0}
+									>
+										<img
+											src={championIconUrl(entry.championId)}
+											alt=""
+											class="size-full object-cover"
+										/>
+									</HoverCard.Trigger>
+
+									<HoverCard.Content class="space-y-2">
+										<p class="font-medium">{entry.name}</p>
+
+										{#if isAdmin && isCurrentFearlessSeriesSelected}
+											<Button
+												size="sm"
+												variant="destructive"
+												class="w-full"
+												disabled={fearlessSaving}
+												onclick={() => void updateFearless('remove', entry.championId)}
+											>
+												Usuń z banów
+											</Button>
+										{/if}
+									</HoverCard.Content>
+								</HoverCard.Root>
+							{/each}
+						</div>
+					{:else}
+						<p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+							W wybranym zakresie nie ma jeszcze zablokowanych postaci.
+						</p>
+					{/if}
+				{/if}
+			</section>
+
+
+		<!-- Historia gier -->
+		{#if currentSeriesHistory.length > 0}
+			<div class="max-h-[460px] space-y-2.5 overflow-y-auto pr-1">
+				{#each currentSeriesHistory as entry (entry.match.id)}
+					<MatchBrief
+						match={entry.match}
+						onSelect={(clicked) => (selectedMatch = clicked)}
+					/>
+				{/each}
+			</div>
+		{:else}
+			<p class="p-6 text-center text-sm text-muted-foreground">
+				W tej serii nie ma jeszcze gier.
+			</p>
+		{/if}
+
+
+
+		<!-- Dwie drużyny -->
 		{#if seriesTeams.length > 0}
 			<div class="grid gap-4 md:grid-cols-2">
 				{#each seriesTeams as team (team.name)}
-					<Card class={team.accent}>
-						<CardHeader class="border-b pb-3">
-							<CardTitle class="flex items-center justify-between text-base">
-								<span>{team.name}</span>
-								<Badge variant="secondary">{team.players.length}</Badge>
-							</CardTitle>
-						</CardHeader>
+					<Card>
 						<CardContent class="p-0">
-							<ul class="max-h-64 divide-y overflow-y-auto">
+							<ul class="divide-y divide-border/50">
 								{#each team.players as player (player.id)}
-									<li class="flex items-center justify-between gap-2 px-4 py-2.5 text-sm">
+									<li class="flex items-center justify-between gap-3 px-4 py-3">
 										<PlayerIdentity {player} members={authState.members} />
-										<div class="flex shrink-0 items-center gap-3 text-xs text-muted-foreground tabular-nums">
-											<span>{player.k}/{player.d}/{player.a}</span>
-											<Badge variant="outline">
-												{player.wins}W · {player.games - player.wins}L
-											</Badge>
+
+										<div class="flex shrink-0 items-center gap-3">
+											<!-- KDA -->
+											<div
+												class="flex items-center gap-1 rounded-md border border-border/50 bg-background/40 px-2 py-1 text-xs font-semibold tabular-nums"
+												aria-label={`KDA: ${player.k}/${player.d}/${player.a}`}
+											>
+												<span>{player.k}</span>
+												<span class="text-muted-foreground/50">/</span>
+												<span>{player.d}</span>
+												<span class="text-muted-foreground/50">/</span>
+												<span>{player.a}</span>
+											</div>
+
+											<!-- Win / Loss -->
+											<div class="flex min-w-[76px] items-center justify-center gap-1.5 rounded-md border border-border/50 bg-background/40 px-2 py-1 text-xs font-semibold tabular-nums">
+												<span class="text-emerald-500">{player.wins}W</span>
+												<span class="text-muted-foreground/40">·</span>
+												<span class="text-rose-400">{player.games - player.wins}L</span>
+											</div>
 										</div>
 									</li>
 								{/each}
@@ -1233,29 +1285,7 @@
 			</div>
 		{/if}
 
-		<!-- Historia gier -->
-		<Card>
-			<CardHeader class="border-b pb-3">
-				<CardTitle class="text-base">Historia gier</CardTitle>
-			</CardHeader>
-			<CardContent class="p-3">
-				{#if currentSeriesHistory.length > 0}
-					<div class="max-h-[460px] space-y-2.5 overflow-y-auto pr-1">
-						{#each currentSeriesHistory as entry (entry.match.id)}
-							<MatchBrief
-								match={entry.match}
-								onSelect={(clicked) => (selectedMatch = clicked)}
-							/>
-						{/each}
-					</div>
-				{:else}
-					<p class="p-6 text-center text-sm text-muted-foreground">
-						W tej serii nie ma jeszcze gier.
-					</p>
-				{/if}
-			</CardContent>
-		</Card>
-	</section>
+		</section>
 	{/if}
 
 	{#if view === 'create' && createTab === 'teams'}

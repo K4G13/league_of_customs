@@ -42,7 +42,7 @@
 			? new Date(match.date).toLocaleString('pl-PL', {
 					day: '2-digit',
 					month: '2-digit',
-					year: 'numeric',
+					year: '2-digit',
 					hour: '2-digit',
 					minute: '2-digit',
 				})
@@ -82,29 +82,31 @@
 	<button
 		type="button"
 		onclick={() => onSelect?.(match)}
-		class={`grid min-w-0 flex-1 cursor-pointer grid-cols-1 items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left text-card-foreground shadow-xs transition-colors hover:bg-accent/50 lg:grid-cols-[1fr_auto_1fr] ${
+		class={`flex gap-3 justify-between items-center min-w-0 flex-1 cursor-pointer grid-cols-1 rounded-lg border bg-card px-4 py-3 text-left text-card-foreground shadow-xs transition-colors hover:bg-accent/50 ${
 			match.excluded ? 'border-dashed' : ''
 		}`}
 	>
-		<div class="flex flex-wrap items-center gap-4 text-sm tabular-nums lg:justify-self-start">
+		<div class="flex flex-wrap items-start text-sm tabular-nums lg:justify-self-start flex-col">
+			{#if match.excluded}
+				<span>
+					<Badge variant="secondary">Wykluczony</Badge>
+				</span>
+			{/if}
 			<span class="inline-flex items-center gap-1.5 font-medium">
-				<CalendarClock class="size-4 text-muted-foreground" aria-hidden="true" />
+				<!-- <CalendarClock class="size-4 text-muted-foreground" aria-hidden="true" /> -->
 				{formattedDateTime}
 			</span>
-			<span class="inline-flex items-center gap-1.5 text-muted-foreground">
-				<Clock class="size-4" aria-hidden="true" />
+			<span class="inline-flex items-center gap-1 text-muted-foreground">
+				<Clock class="size-3" aria-hidden="true" />
 				{formattedDuration}
 			</span>
-			{#if match.excluded}
-				<Badge variant="secondary">Wykluczony</Badge>
-			{/if}
 		</div>
 
 		<div
-			class="flex min-w-16 items-center justify-center gap-2 tabular-nums lg:justify-self-center text-xl"
+			class="flex min-w-16 items-center justify-center gap-2 tabular-nums lg:justify-self-center text-2xl"
 			aria-label={`Wynik zabójstw: ${blueKills} do ${redKills}`}
 		>
-			<span class={blueWon ? 'font-bold' : 'text-muted-foreground'}>
+			<span class={blueWon ? 'font-bold' : 'text-muted-foreground font-light'}>
 				{blueKills}
 			</span>
 			<span class="text-muted-foreground">|</span>
@@ -116,12 +118,8 @@
 		<div class="flex flex-wrap items-center gap-2 lg:justify-self-end">
 			<div
 				class={cn(
-					'flex items-center gap-1.5 rounded-md px-1.5 py-1 transition-all duration-300',
-					blueWon && [
-						'border',
-						'bg-gradient-to-r from-emerald-500/30 to-green-500/15',
-						'dark:bg-gradient-to-r dark:from-lime-500/15 dark:to-lime-500/10'
-					]
+					'flex items-center gap-1.5 px-2 transition-all duration-300 border border-transparent',
+					blueWon && [ 'border-l-lime-500 border-2' ]
 				)}
 				aria-label={blueWon ? 'Drużyna niebieska — wygrana' : 'Drużyna niebieska — przegrana'}
 			>
@@ -132,7 +130,7 @@
 							alt={getChampionName(player.champ)}
 							title={`${getChampionName(player.champ)} — ${player.name}`}
 							loading="lazy"
-							class="size-9 rounded-md border object-cover"
+							class="size-11 rounded-md border object-cover"
 						/>
 					{/each}
 				</div>
@@ -142,12 +140,8 @@
 
 			<div
 				class={cn(
-					'flex items-center gap-1.5 rounded-md px-1.5 py-1 transition-all duration-300',
-					redWon && [
-						'border',
-						'bg-gradient-to-r from-emerald-500/30 to-green-500/15',
-						'dark:bg-gradient-to-r dark:from-lime-500/15 dark:to-lime-500/10'
-					]
+					'flex items-center gap-1.5 px-2 transition-all duration-300 border border-transparent',
+					redWon && [ 'border-r-lime-500 border-2' ]
 				)}
 				aria-label={redWon ? 'Drużyna czerwona — wygrana' : 'Drużyna czerwona — przegrana'}
 			>
@@ -158,7 +152,7 @@
 							alt={getChampionName(player.champ)}
 							title={`${getChampionName(player.champ)} — ${player.name}`}
 							loading="lazy"
-							class="size-9 rounded-md border object-cover"
+							class="size-11 rounded-md border object-cover"
 						/>
 					{/each}
 				</div>

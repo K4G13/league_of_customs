@@ -232,10 +232,6 @@
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div class="space-y-1">
 			<h1 class="text-4xl font-semibold tracking-tight poppins">Statystyki</h1>
-			<p class="text-sm text-muted-foreground">
-				Ocena 0-100: KDA 30 pkt, udział w zabójstwach 30 pkt, obrażenia/wizja 25 pkt, wygrana 15
-				pkt. Przy małej liczbie gier wynik dąży do 50.
-			</p>
 		</div>
 
 	</div>
