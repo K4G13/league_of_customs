@@ -1,4 +1,5 @@
 import type { Database } from './db/types.js';
+import type { MatchSummary } from '#lib/types.js';
 
 interface RawRuneSelection {
 	perk?: number;
@@ -269,18 +270,26 @@ export function normalizeMatch(raw: RawGame) {
 export async function saveNormalizedMatch(db: Database, raw: RawGame) {
 	const match = normalizeMatch(raw) as ReturnType<typeof normalizeMatch> & {
 		excluded?: boolean;
+		seriesId?: string | null;
+		seriesName?: string | null;
 	};
 	const old = await db.oldMatch(match.id);
 	if (old) {
 		const parsedOld = JSON.parse(old.data) as {
 			buys?: typeof match.buys;
 			excluded?: boolean;
+			seriesId?: string | null;
+			seriesName?: string | null;
 		};
 		if (!match.buys && parsedOld.buys) {
 			match.buys = parsedOld.buys;
 		}
 		if (parsedOld.excluded) {
 			match.excluded = true;
+		}
+		if (parsedOld.seriesId) {
+			match.seriesId = parsedOld.seriesId;
+			match.seriesName = parsedOld.seriesName ?? null;
 		}
 	}
 	await db.saveMatch(match.id, JSON.stringify(match));
@@ -300,10 +309,30 @@ export async function setMatchExcluded(
 	return true;
 }
 
-export async function listMatches(db: Database) {
+export async function updateMatchSeries(
+	db: Database,
+	id: string,
+	seriesId: string | null,
+	seriesName: string | null,
+): Promise<boolean> {
+	const existing = await db.oldMatch(id);
+	if (!existing) return false;
+	const match = JSON.parse(existing.data) as Record<string, unknown>;
+	if (seriesId === null) {
+		delete match.seriesId;
+		delete match.seriesName;
+	} else {
+		match.seriesId = seriesId;
+		match.seriesName = seriesName;
+	}
+	await db.saveMatch(id, JSON.stringify(match));
+	return true;
+}
+
+export async function listMatches(db: Database): Promise<MatchSummary[]> {
 	const rows = await db.allMatches();
 	return rows.map((row) => ({
-		...(JSON.parse(row.data) as Record<string, unknown>),
+		...(JSON.parse(row.data) as MatchSummary),
 		squad: row.squad,
 	}));
 }

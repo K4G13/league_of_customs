@@ -90,6 +90,8 @@ export interface MatchSummary {
 	date?: number;
 	duration?: number;
 	squad?: string | null;
+	seriesId?: string | null;
+	seriesName?: string | null;
 	excluded?: boolean;
 	players?: MatchPlayerBrief[];
 	teams?: MatchTeamInfo[];
@@ -101,6 +103,7 @@ export interface ChampionInfo {
 	id: string;
 	key: string;
 	name: string;
+	tags?: string[];
 }
 
 export interface BootstrapResponse {
@@ -109,6 +112,7 @@ export interface BootstrapResponse {
 	matches: MatchSummary[];
 	memberError: string;
 	requiredRole: string;
+	currentSeriesId: string | null;
 }
 
 export type ConnectorConnectionState = 'connected' | 'no_lol' | 'disconnected';

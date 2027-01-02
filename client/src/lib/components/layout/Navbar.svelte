@@ -6,6 +6,7 @@
 		History,
 		LogOut,
 		Moon,
+		Plug,
 		Settings,
 		Shield,
 		Sun,
@@ -24,8 +25,9 @@
 	const navItems = [
 		{ href: '/', label: 'Historia', icon: History },
 		{ href: '/statistics', label: 'Statystyki', icon: BarChart3 },
-		{ href: '/teams', label: 'Teams maker', icon: Users },
-		{ href: '/settings', label: 'Ustawienia', icon: Settings },
+		{ href: '/teams', label: 'Team builder', icon: Users },
+		{ href: '/teams/series', label: 'Serie', icon: Swords },
+		{ href: '/connector', label: 'Connector', icon: Plug },
 	] as const;
 
 	const currentPath = $derived(page.url.pathname);
@@ -55,28 +57,29 @@
 >
 	<nav
 		aria-label="Główna nawigacja"
-		class="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:px-6"
+		class="mx-auto flex min-h-14 max-w-6xl flex-wrap items-center gap-x-2 gap-y-2 px-4 py-2 sm:h-14 sm:flex-nowrap sm:gap-2.5 sm:py-0 lg:gap-4 sm:px-6"
 	>
-		<Logotype class="w-24 hover:text-[#C79B3B]"/>
+		<Logotype class="h-auto w-20 shrink-0 hover:text-[#C79B3B] sm:w-24"/>
 
 		<ConnectorIndicator />
 
-		<div class="flex items-center gap-1.5 overflow-x-auto">
+		<div class="order-3 flex w-full shrink-0 items-center justify-center gap-1.5 sm:order-none sm:w-auto sm:justify-start">
 			{#each navItems as item (item.href)}
 				<Button
 					href={item.href}
 					variant={'ghost'}
-					class={cn("poppins border border-transparent",currentPath === item.href ? 'border-border' : undefined)}
+					class={cn('poppins border border-transparent', currentPath === item.href ? 'border-border' : undefined)}
 					size="sm"
+					aria-label={item.label}
 					aria-current={currentPath === item.href ? 'page' : undefined}
 				>
-					<!-- <item.icon aria-hidden="true" /> -->
-					<span class="hidden sm:inline">{item.label}</span>
+					<item.icon aria-hidden="true" />
+					<span class="hidden lg:inline">{item.label}</span>
 				</Button>
 			{/each}
 		</div>
 
-		<div class="ml-auto flex shrink-0 items-center gap-2 poppins">
+		<div class="order-2 ml-auto flex shrink-0 items-center gap-2 sm:order-none">
 			{#if authState.user.admin}
 				<Button
 					size="sm"
@@ -90,10 +93,10 @@
 				>
 					{#if authState.previewAsMember}
 						<Eye aria-hidden="true" />
-						<span class="hidden md:inline">Widok: User</span>
+						<span class="hidden lg:inline">Widok: User</span>
 					{:else}
 						<Shield aria-hidden="true" />
-						<span class="hidden md:inline">Admin</span>
+						<span class="hidden lg:inline">Admin</span>
 					{/if}
 				</Button>
 			{/if}
@@ -111,22 +114,48 @@
 							class="size-6 shrink-0 rounded-full object-cover"
 							onerror={() => (avatarFailed = true)}
 						/>
-						<span class="max-w-32 truncate font-medium sm:max-w-44">{displayNick}</span>
+						<span class="max-w-24 truncate font-medium sm:max-w-32">{displayNick}</span>
 					</div>
+					<Button
+						href="/settings"
+						variant="ghost"
+						size="icon-sm"
+						class="h-full w-8 rounded-none border-l opacity-70 hover:bg-accent hover:text-accent-foreground hover:opacity-100 dark:border-input dark:hover:bg-input/50"
+						aria-label="Ustawienia"
+						aria-current={currentPath === '/settings' ? 'page' : undefined}
+						title="Ustawienia"
+					>
+						<Settings aria-hidden="true" />
+					</Button>
 					<Button
 						href="/auth/logout"
 						data-sveltekit-reload
 						variant="ghost"
 						size="icon-sm"
-						class="h-full w-8 rounded-none border-l hover:bg-accent hover:text-accent-foreground dark:border-input dark:hover:bg-input/50 opacity-30 hover:opacity-100"
+						class="h-full w-8 rounded-none border-l opacity-30 hover:bg-accent hover:text-accent-foreground hover:opacity-100 dark:border-input dark:hover:bg-input/50"
 						aria-label="Wyloguj z Discorda"
 						title="Wyloguj z Discorda"
+						onclick={(event: MouseEvent) => {
+							if (!window.confirm('Czy na pewno chcesz się wylogować?')) {
+								event.preventDefault();
+							}
+						}}
 					>
 						<LogOut aria-hidden="true" />
 					</Button>
 				</div>
 
 			{:else}
+				<Button
+					href="/settings"
+					variant="ghost"
+					size="icon-sm"
+					aria-label="Ustawienia"
+					aria-current={currentPath === '/settings' ? 'page' : undefined}
+					title="Ustawienia"
+				>
+					<Settings aria-hidden="true" />
+				</Button>
 				<Button href="/auth/login" data-sveltekit-reload size="sm">
 					<DiscordIcon />
 					<span class="hidden sm:inline">Zaloguj</span>

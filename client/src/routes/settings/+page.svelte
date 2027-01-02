@@ -17,6 +17,7 @@
 		Unlink,
 		Users,
 	} from '@lucide/svelte';
+	import { requestJson } from '#lib/api.js';
 	import { profileIconUrl } from '#lib/assets.js';
 	import {
 		authState,
@@ -30,9 +31,11 @@
 		saveLinkedAccount,
 		setMatchExcluded,
 		unlinkAllAccounts,
+		unlinkMemberAccount,
 	} from '#lib/auth.svelte.js';
 	import { championState } from '#lib/champions.svelte.js';
 	import { collectUniquePlayers } from '#lib/players.js';
+	import { groupSessions } from '#lib/sessions.js';
 	import { preferencesState, setPlayerDisplayMode } from '#lib/preferences.svelte.js';
 	import PlayerIdentity from '#lib/components/shared/PlayerIdentity.svelte';
 	import SearchInput from '#lib/components/shared/SearchInput.svelte';
@@ -42,6 +45,7 @@
 	import SortableHeader from '#lib/components/shared/SortableHeader.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import {
 		Card,
 		CardContent,
@@ -51,7 +55,7 @@
 	} from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { nextSort, sortRows, type SortState } from '#lib/sorting.js';
-	import type { PlayerDisplayMode } from '#lib/types.js';
+	import type { MatchSummary, PlayerDisplayMode } from '#lib/types.js';
 	import { themeState, toggleTheme } from '#lib/theme.svelte.js';
 
 	type LinkedSortField = 'nick' | 'lol';
@@ -60,25 +64,36 @@
 	let selectedPuuid = $state('');
 	let guildId = $state('');
 	let roleName = $state('');
+	let adminTab = $state('configuration');
 
 	const isDark = $derived(themeState.current === 'dark');
 
 	let linkStatus = $state({ text: '', isError: false });
+	let linkedAccountStatus = $state({ text: '', isError: false });
 	let displayStatus = $state({ text: '', isError: false });
 	let adminStatus = $state({ text: '', isError: false });
+	let seriesAdminStatus = $state({ text: '', isError: false });
 	let dbStatus = $state({ text: '', isError: false });
 	let copied = $state(false);
 
 	let savingLink = $state(false);
 	let savingConfig = $state(false);
 	let unlinkingAll = $state(false);
+	let unlinkingMemberId = $state<string | null>(null);
 	let refreshingMembers = $state(false);
 	let deletingId = $state<string | null>(null);
 	let togglingExcludeId = $state<string | null>(null);
 	let deletingAll = $state(false);
+	let savingSeries = $state(false);
 
 	let linkedSearch = $state('');
 	let matchSearch = $state('');
+	let editingSeriesId = $state('');
+	let seriesNameDraft = $state('');
+	let selectedMatchIds = $state<string[]>([]);
+	let seriesMoveTargetId = $state('automatic');
+	let splitBeforeMatchId = $state('');
+	let newSeriesName = $state('');
 	let linkedSort = $state<SortState<LinkedSortField>>({ field: 'nick', direction: 'asc' });
 	let matchSort = $state<SortState<MatchSortField>>({ field: 'date', direction: 'desc' });
 
@@ -94,6 +109,15 @@
 	});
 
 	const activeMatches = $derived(getActiveMatches());
+	const adminSeries = $derived(groupSessions(activeMatches));
+	const selectedAdminSeries = $derived(
+		adminSeries.find((series) => series.key === editingSeriesId) ?? adminSeries[0] ?? null,
+	);
+	const selectedAdminMatches = $derived(
+		(selectedAdminSeries?.squads.flatMap((squad) => squad.matches) ?? []).sort(
+			(a, b) => (a.date ?? 0) - (b.date ?? 0),
+		),
+	);
 	const excludedCount = $derived(authState.matches.length - activeMatches.length);
 	const players = $derived(collectUniquePlayers(activeMatches));
 	const currentMember = $derived(getCurrentMember());
@@ -101,6 +125,24 @@
 		players.find((player) => player.key === authState.user.puuid) ?? null,
 	);
 	const hasUnsavedLink = $derived(selectedPuuid !== (authState.user.puuid ?? ''));
+
+	$effect(() => {
+		const series = selectedAdminSeries;
+		if (!series) {
+			editingSeriesId = '';
+			seriesNameDraft = '';
+			selectedMatchIds = [];
+			splitBeforeMatchId = '';
+			return;
+		}
+		if (editingSeriesId !== series.key) {
+			editingSeriesId = series.key;
+			selectedMatchIds = [];
+			seriesMoveTargetId = 'automatic';
+			splitBeforeMatchId = selectedAdminMatches[0]?.id ?? '';
+		}
+		seriesNameDraft = series.name ?? '';
+	});
 
 	const displayModeOptions: SelectOption<PlayerDisplayMode>[] = [
 		{
@@ -281,6 +323,23 @@
 		}
 	}
 
+	async function handleUnlinkMember(memberId: string, nick: string) {
+		if (!window.confirm(`Odłączyć konto League of Legends użytkownika ${nick}?`)) return;
+		unlinkingMemberId = memberId;
+		linkedAccountStatus = { text: '', isError: false };
+		try {
+			await unlinkMemberAccount(memberId);
+			linkedAccountStatus = { text: `Odłączono konto użytkownika ${nick}.`, isError: false };
+		} catch (error) {
+			linkedAccountStatus = {
+				text: error instanceof Error ? error.message : 'Nie udało się odłączyć konta.',
+				isError: true,
+			};
+		} finally {
+			unlinkingMemberId = null;
+		}
+	}
+
 	async function handleRefreshMembers() {
 		refreshingMembers = true;
 		adminStatus = { text: '', isError: false };
@@ -295,6 +354,77 @@
 		} finally {
 			refreshingMembers = false;
 		}
+	}
+
+	async function submitSeriesAction(
+		body: Record<string, unknown>,
+		successMessage: string,
+	) {
+		savingSeries = true;
+		seriesAdminStatus = { text: '', isError: false };
+		try {
+			const result = await requestJson<{
+				config: { currentSeriesId: string | null };
+				matches: MatchSummary[];
+			}>('/api/series', body);
+			authState.matches = result.matches;
+			authState.currentSeriesId = result.config.currentSeriesId;
+			selectedMatchIds = [];
+			seriesAdminStatus = { text: successMessage, isError: false };
+		} catch (error) {
+			seriesAdminStatus = {
+				text: error instanceof Error ? error.message : 'Nie udało się zapisać zmian serii.',
+				isError: true,
+			};
+		} finally {
+			savingSeries = false;
+		}
+	}
+
+	async function handleSetCurrentSeries(seriesId: string | null) {
+		await submitSeriesAction(
+			{ action: 'set-current', seriesId },
+			seriesId ? 'Ustawiono aktualną serię.' : 'Przywrócono automatyczny wybór najnowszej serii.',
+		);
+	}
+
+	async function handleRenameSeries() {
+		if (!selectedAdminSeries) return;
+		await submitSeriesAction(
+			{
+				action: 'rename',
+				seriesId: selectedAdminSeries.key,
+				name: seriesNameDraft,
+			},
+			'Zapisano nazwę serii.',
+		);
+	}
+
+	async function handleMoveSeriesMatches() {
+		if (selectedMatchIds.length === 0) return;
+		await submitSeriesAction(
+			{
+				action: 'move-matches',
+				matchIds: selectedMatchIds,
+				targetSeriesId:
+					seriesMoveTargetId === 'automatic' ? null : seriesMoveTargetId,
+			},
+			'Zaktualizowano przypisanie meczów do serii.',
+		);
+	}
+
+	async function handleSplitSeries() {
+		if (!selectedAdminSeries || !splitBeforeMatchId) return;
+		await submitSeriesAction(
+			{
+				action: 'split',
+				seriesId: selectedAdminSeries.key,
+				beforeMatchId: splitBeforeMatchId,
+				name: newSeriesName,
+			},
+			'Wymuszono nową serię od wybranego meczu.',
+		);
+		newSeriesName = '';
 	}
 
 	async function handleToggleExclude(matchId: string, excluded: boolean) {
@@ -517,6 +647,37 @@
 
 	<!-- Panel administratora -->
 	{#if viewUser.admin}
+		<Tabs.Root bind:value={adminTab} class="flex-col items-stretch space-y-4">
+			<Tabs.List class="grid h-auto w-full max-w-4xl grid-cols-2 gap-1 rounded-xl border bg-muted/50 p-1 sm:grid-cols-4">
+				<Tabs.Trigger
+					value="configuration"
+					class="min-h-10 rounded-lg px-2 py-2 text-xs data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm sm:px-3 sm:text-sm"
+				>
+					<Shield aria-hidden="true" />
+					Serwer
+				</Tabs.Trigger>
+				<Tabs.Trigger
+					value="series"
+					class="min-h-10 rounded-lg px-2 py-2 text-xs data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm sm:px-3 sm:text-sm"
+				>
+					Serie
+				</Tabs.Trigger>
+				<Tabs.Trigger
+					value="accounts"
+					class="min-h-10 rounded-lg px-2 py-2 text-xs data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm sm:px-3 sm:text-sm"
+				>
+					<Users aria-hidden="true" />
+					Konta
+				</Tabs.Trigger>
+				<Tabs.Trigger
+					value="matches"
+					class="min-h-10 rounded-lg px-2 py-2 text-xs data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm sm:px-3 sm:text-sm"
+				>
+					<Database aria-hidden="true" />
+					Mecze
+				</Tabs.Trigger>
+			</Tabs.List>
+			<Tabs.Content value="configuration" class="space-y-4">
 		<Card>
 			<CardHeader>
 				<CardTitle class="flex items-center gap-2">
@@ -574,6 +735,176 @@
 			</CardContent>
 		</Card>
 
+			</Tabs.Content>
+			<Tabs.Content value="series" class="space-y-4">
+		<Card>
+			<CardHeader>
+				<CardTitle class="flex items-center gap-2">
+					<Database class="size-4 text-muted-foreground" aria-hidden="true" />
+					Zarządzanie seriami
+				</CardTitle>
+				<CardDescription>
+					Ustaw aktualną serię, popraw jej nazwę i mecze albo wymuś podział przed wskazanym meczem.
+				</CardDescription>
+			</CardHeader>
+			<CardContent class="space-y-5">
+				{#if adminSeries.length === 0}
+					<p class="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
+						Brak meczów, z których można utworzyć serie.
+					</p>
+				{:else if selectedAdminSeries}
+					<div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+						<label class="grid gap-1.5 text-xs font-medium text-muted-foreground">
+							Seria do edycji
+							<select
+								bind:value={editingSeriesId}
+								class="h-9 rounded-md border bg-background px-3 text-sm text-foreground"
+								disabled={savingSeries}
+							>
+								{#each adminSeries as series (series.key)}
+									<option value={series.key}>
+										{series.name || new Date(series.date).toLocaleDateString('pl-PL')} · {series.matchCount} g.
+									</option>
+								{/each}
+							</select>
+						</label>
+						<div class="flex flex-wrap items-end gap-2">
+							<Button
+								size="sm"
+								disabled={savingSeries || authState.currentSeriesId === selectedAdminSeries.key}
+								onclick={() => void handleSetCurrentSeries(selectedAdminSeries.key)}
+							>
+								Ustaw jako aktualną
+							</Button>
+							<Button
+								size="sm"
+								variant="outline"
+								disabled={savingSeries || !authState.currentSeriesId}
+								onclick={() => void handleSetCurrentSeries(null)}
+							>
+								Automatycznie
+							</Button>
+						</div>
+					</div>
+
+					<div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+						<label for="series-name" class="sr-only">Nazwa serii</label>
+						<Input id="series-name" bind:value={seriesNameDraft} maxlength={60} placeholder="Nazwa serii" />
+						<Button size="sm" variant="outline" disabled={savingSeries} onclick={() => void handleRenameSeries()}>
+							<Save aria-hidden="true" />
+							Zapisz nazwę
+						</Button>
+					</div>
+
+					<div class="space-y-2">
+						<p class="text-sm font-medium">Przypisanie meczów</p>
+						<p class="text-xs text-muted-foreground">
+							Zaznacz mecze z tej serii i przenieś je do innej serii albo przywróć automatyczne grupowanie.
+						</p>
+						<div class="max-h-48 space-y-1 overflow-y-auto rounded-md border p-2">
+							{#each selectedAdminMatches as match (match.id)}
+								<label class="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-xs hover:bg-muted/40">
+									<input
+										type="checkbox"
+										value={match.id}
+										bind:group={selectedMatchIds}
+										disabled={savingSeries}
+									/>
+									<span class="truncate">
+										{match.date
+											? new Date(match.date).toLocaleString('pl-PL', {
+													day: '2-digit',
+													month: '2-digit',
+													year: 'numeric',
+													hour: '2-digit',
+													minute: '2-digit',
+												})
+											: 'Brak daty'}
+										· {match.squad || match.id}
+									</span>
+								</label>
+							{/each}
+						</div>
+						<div class="flex flex-wrap items-end gap-2">
+							<label class="grid min-w-56 flex-1 gap-1.5 text-xs font-medium text-muted-foreground">
+								Seria docelowa
+								<select
+									bind:value={seriesMoveTargetId}
+									class="h-9 rounded-md border bg-background px-3 text-sm text-foreground"
+									disabled={savingSeries}
+								>
+									<option value="automatic">Automatyczne grupowanie</option>
+									{#each adminSeries.filter((series) => series.key !== selectedAdminSeries.key) as series (series.key)}
+										<option value={series.key}>
+											{series.name || new Date(series.date).toLocaleDateString('pl-PL')}
+										</option>
+									{/each}
+								</select>
+							</label>
+							<Button
+								size="sm"
+								variant="outline"
+								disabled={savingSeries || selectedMatchIds.length === 0}
+								onclick={() => void handleMoveSeriesMatches()}
+							>
+								Przenieś zaznaczone mecze
+							</Button>
+						</div>
+					</div>
+
+					<div class="grid gap-2 border-t pt-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+						<label class="grid gap-1.5 text-xs font-medium text-muted-foreground">
+							Nowa seria od meczu
+							<select
+								bind:value={splitBeforeMatchId}
+								class="h-9 rounded-md border bg-background px-3 text-sm text-foreground"
+								disabled={savingSeries}
+							>
+								{#each selectedAdminMatches as match (match.id)}
+									<option value={match.id}>
+										{match.date
+											? new Date(match.date).toLocaleString('pl-PL', {
+													day: '2-digit',
+													month: '2-digit',
+													year: 'numeric',
+													hour: '2-digit',
+													minute: '2-digit',
+												})
+											: match.id}
+									</option>
+								{/each}
+							</select>
+						</label>
+						<label class="grid gap-1.5 text-xs font-medium text-muted-foreground">
+							Nazwa nowej serii (opcjonalnie)
+							<Input bind:value={newSeriesName} maxlength={60} placeholder="np. Finał" />
+						</label>
+						<Button
+							size="sm"
+							variant="outline"
+							disabled={savingSeries || !splitBeforeMatchId}
+							onclick={() => void handleSplitSeries()}
+						>
+							Wymuś nową serię
+						</Button>
+					</div>
+				{/if}
+
+				{#if seriesAdminStatus.text}
+					<p
+						role={seriesAdminStatus.isError ? 'alert' : 'status'}
+						class={seriesAdminStatus.isError
+							? 'text-xs text-destructive'
+							: 'text-xs text-emerald-600 dark:text-emerald-400'}
+					>
+						{seriesAdminStatus.text}
+					</p>
+				{/if}
+			</CardContent>
+		</Card>
+
+			</Tabs.Content>
+			<Tabs.Content value="accounts" class="space-y-4">
 		<!-- Połączone konta -->
 		<Card>
 			<CardHeader class="flex flex-row flex-wrap items-center justify-between gap-3">
@@ -594,6 +925,16 @@
 				</Button>
 			</CardHeader>
 			<CardContent class="space-y-3">
+				{#if linkedAccountStatus.text}
+					<p
+						role={linkedAccountStatus.isError ? 'alert' : 'status'}
+						class={linkedAccountStatus.isError
+							? 'text-xs text-destructive'
+							: 'text-xs text-emerald-600 dark:text-emerald-400'}
+					>
+						{linkedAccountStatus.text}
+					</p>
+				{/if}
 				<SearchInput
 					bind:value={linkedSearch}
 					placeholder="Szukaj po nicku Discord lub LoL…"
@@ -627,6 +968,9 @@
 											onSort={(field) => (linkedSort = nextSort(linkedSort, field, 'asc'))}
 										/>
 									</th>
+									<th class="px-3 py-2 text-right text-xs font-medium text-muted-foreground">
+										Akcje
+									</th>
 								</tr>
 							</thead>
 							<tbody class="divide-y">
@@ -658,6 +1002,17 @@
 												<span class="text-xs text-muted-foreground">Nick LoL niedostępny</span>
 											{/if}
 										</td>
+										<td class="px-3 py-2 text-right">
+											<Button
+												size="sm"
+												variant="outline"
+												disabled={unlinkingMemberId === row.member.id}
+												onclick={() => void handleUnlinkMember(row.member.id, row.member.nick)}
+											>
+												<Unlink aria-hidden="true" />
+												Odłącz
+											</Button>
+										</td>
 									</tr>
 								{/each}
 							</tbody>
@@ -667,6 +1022,8 @@
 			</CardContent>
 		</Card>
 
+			</Tabs.Content>
+			<Tabs.Content value="matches" class="space-y-4">
 		<!-- Baza meczów -->
 		<Card>
 			<CardHeader class="flex flex-row flex-wrap items-center justify-between gap-3">
@@ -800,6 +1157,8 @@
 				{/if}
 			</CardContent>
 		</Card>
+			</Tabs.Content>
+		</Tabs.Root>
 	{/if}
 
 	<!-- Connector -->

@@ -1,7 +1,14 @@
 <script lang="ts">
 	import { CalendarClock, Clock, Eye, EyeOff, Trophy } from '@lucide/svelte';
-	import { championIconUrl } from '#lib/assets.js';
-	import { getChampionName } from '#lib/champions.svelte.js';
+	import {
+		championIconUrl,
+		discordAvatarUrl,
+		discordDefaultAvatarUrl,
+		profileIconUrl,
+	} from '#lib/assets.js';
+	import { authState } from '#lib/auth.svelte.js';
+	import { championState, getChampionName } from '#lib/champions.svelte.js';
+	import { preferencesState } from '#lib/preferences.svelte.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import type { MatchSummary } from '#lib/types.js';
@@ -47,6 +54,26 @@
 			? `${Math.floor(match.duration / 60)}:${String(match.duration % 60).padStart(2, '0')}`
 			: '-',
 	);
+
+	function playerAvatarSources(player: {
+		key?: string;
+		name: string;
+		avatar?: number | null;
+	}): string[] {
+		const member = authState.members.find(
+			(m) => m.id === player.key || m.puuid === player.key || m.nick === player.name,
+		);
+		const icon = profileIconUrl(championState.version, player.avatar);
+		const discord = member?.id && member.discordAvatar
+			? discordAvatarUrl(member.id, member.discordAvatar)
+			: member?.avatarUrl && !member.avatarUrl.includes('/embed/avatars/')
+				? member.avatarUrl
+				: discordDefaultAvatarUrl(member?.id);
+
+		if (preferencesState.playerDisplayMode === 'league') return icon ? [icon] : [];
+		if (preferencesState.playerDisplayMode === 'discord') return [discord];
+		return member?.id ? [discord] : icon ? [icon] : [];
+	}
 </script>
 
 <div
@@ -98,15 +125,28 @@
 				)}
 				aria-label={blueWon ? 'Drużyna niebieska — wygrana' : 'Drużyna niebieska — przegrana'}
 			>
-				<div class="flex items-center gap-1">
+				<div class="flex items-center gap-1.5">
 					{#each blueTeam as player (player.pid)}
-						<img
-							src={championIconUrl(player.champ)}
-							alt={getChampionName(player.champ)}
-							title={`${getChampionName(player.champ)} — ${player.name}`}
-							loading="lazy"
-							class="size-8 rounded-md border object-cover"
-						/>
+						<div class="relative">
+							<img
+								src={championIconUrl(player.champ)}
+								alt={getChampionName(player.champ)}
+								title={`${getChampionName(player.champ)} — ${player.name}`}
+								loading="lazy"
+								class="size-8 rounded-md border object-cover"
+							/>
+							<div class="absolute -top-1.5 -right-1.5 flex -space-x-1">
+								{#each playerAvatarSources(player) as avatarSrc (avatarSrc)}
+									<img
+										src={avatarSrc}
+										alt={player.name}
+										title={player.name}
+										loading="lazy"
+										class="size-4 rounded-full border bg-background object-cover shadow-xs"
+									/>
+								{/each}
+							</div>
+						</div>
 					{/each}
 				</div>
 			</div>
@@ -124,15 +164,28 @@
 				)}
 				aria-label={redWon ? 'Drużyna czerwona — wygrana' : 'Drużyna czerwona — przegrana'}
 			>
-				<div class="flex items-center gap-1">
+				<div class="flex items-center gap-1.5">
 					{#each redTeam as player (player.pid)}
-						<img
-							src={championIconUrl(player.champ)}
-							alt={getChampionName(player.champ)}
-							title={`${getChampionName(player.champ)} — ${player.name}`}
-							loading="lazy"
-							class="size-8 rounded-md border object-cover"
-						/>
+						<div class="relative">
+							<img
+								src={championIconUrl(player.champ)}
+								alt={getChampionName(player.champ)}
+								title={`${getChampionName(player.champ)} — ${player.name}`}
+								loading="lazy"
+								class="size-8 rounded-md border object-cover"
+							/>
+							<div class="absolute -top-1.5 -right-1.5 flex -space-x-1">
+								{#each playerAvatarSources(player) as avatarSrc (avatarSrc)}
+									<img
+										src={avatarSrc}
+										alt={player.name}
+										title={player.name}
+										loading="lazy"
+										class="size-4 rounded-full border bg-background object-cover shadow-xs"
+									/>
+								{/each}
+							</div>
+						</div>
 					{/each}
 				</div>
 			</div>

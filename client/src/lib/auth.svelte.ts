@@ -10,6 +10,7 @@ export const authState = $state<{
 	previewAsMember: boolean;
 	members: Member[];
 	matches: MatchSummary[];
+	currentSeriesId: string | null;
 	requiredRole: string;
 	importing: boolean;
 	importStatus: string;
@@ -22,6 +23,7 @@ export const authState = $state<{
 	previewAsMember: false,
 	members: [],
 	matches: [],
+	currentSeriesId: null,
 	requiredRole: '',
 	importing: false,
 	importStatus: '',
@@ -59,6 +61,7 @@ export function loadAuth(): Promise<void> {
 			authState.user = data.user ?? {};
 			authState.members = data.members ?? [];
 			authState.matches = data.matches ?? [];
+			authState.currentSeriesId = data.currentSeriesId ?? null;
 			authState.memberError = data.memberError ?? '';
 			authState.requiredRole = data.requiredRole ?? '';
 		} catch (error) {
@@ -118,6 +121,16 @@ export async function unlinkAllAccounts(): Promise<void> {
 	await requestJson('/api/unlink', {});
 	authState.user = { ...authState.user, puuid: null };
 	authState.members = authState.members.map((member) => ({ ...member, puuid: null }));
+}
+
+export async function unlinkMemberAccount(memberId: string): Promise<void> {
+	await requestJson('/api/unlink', { memberId });
+	authState.members = authState.members.map((member) =>
+		member.id === memberId ? { ...member, puuid: null } : member,
+	);
+	if (authState.user.id === memberId) {
+		authState.user = { ...authState.user, puuid: null };
+	}
 }
 
 export async function deleteMatch(matchId: string): Promise<void> {

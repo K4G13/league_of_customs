@@ -3,7 +3,13 @@
 
 use reqwest::blocking::Client;
 use serde_json::{json, Value};
-use std::{collections::HashMap, env, fs, time::Duration};
+use std::{
+    collections::HashMap,
+    env, fs,
+    io::{self, Write},
+    path::{Path, PathBuf},
+    time::Duration,
+};
 use tiny_http::{Header, Method, Request, Response, Server};
 
 type Res<T> = Result<T, String>;
@@ -252,12 +258,99 @@ fn build_client(timeout_secs: u64) -> Result<Client, reqwest::Error> {
         .build()
 }
 
+fn config_path() -> PathBuf {
+    env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|dir| dir.join("connector-config.json")))
+        .unwrap_or_else(|| PathBuf::from("connector-config.json"))
+}
+
+fn normalize_lockfile_input(raw: &str) -> String {
+    let trimmed = raw.trim().trim_matches('"');
+    let path = Path::new(trimmed);
+    if path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n.eq_ignore_ascii_case("lockfile"))
+    {
+        trimmed.to_string()
+    } else {
+        path.join("lockfile").to_string_lossy().into_owned()
+    }
+}
+
+fn find_lol_dir() -> Option<PathBuf> {
+    let drives = ["C:", "D:", "E:", "F:", "G:"];
+    let subdirs = [
+        r"Riot Games\League of Legends",
+        r"Games\Riot Games\League of Legends",
+        r"Gry\Riot Games\League of Legends",
+        r"Program Files\Riot Games\League of Legends",
+        r"Program Files (x86)\Riot Games\League of Legends",
+        r"League of Legends",
+        r"Games\League of Legends",
+        r"Gry\League of Legends",
+    ];
+    for drive in drives {
+        for sub in subdirs {
+            let candidate = PathBuf::from(format!(r"{drive}\{sub}"));
+            if candidate.join("lockfile").exists() || candidate.join("LeagueClient.exe").exists() {
+                return Some(candidate);
+            }
+        }
+    }
+    None
+}
+
+fn resolve_lockfile() -> String {
+    if let Ok(env_path) = env::var("LOL_LOCKFILE") {
+        let trimmed = env_path.trim();
+        if !trimmed.is_empty() {
+            return normalize_lockfile_input(trimmed);
+        }
+    }
+
+    let cfg = config_path();
+    if let Ok(raw) = fs::read_to_string(&cfg) {
+        if let Ok(val) = serde_json::from_str::<Value>(&raw) {
+            if let Some(saved) = val.get("lockfile").and_then(Value::as_str) {
+                if !saved.trim().is_empty() {
+                    return saved.to_string();
+                }
+            }
+        }
+    }
+
+    if let Some(dir) = find_lol_dir() {
+        let lock = dir.join("lockfile").to_string_lossy().into_owned();
+        println!("Znaleziono League of Legends: {}", dir.display());
+        return lock;
+    }
+
+    println!("Nie znaleziono automatycznie folderu League of Legends.");
+    print!("Podaj ścieżkę do folderu gry (np. D:\\Gry\\League of Legends) lub Enter dla domyślnej: ");
+    let _ = io::stdout().flush();
+
+    let mut input = String::new();
+    if io::stdin().read_line(&mut input).is_ok() {
+        let trimmed = input.trim();
+        if !trimmed.is_empty() {
+            let lock = normalize_lockfile_input(trimmed);
+            let _ = fs::write(&cfg, json!({ "lockfile": lock }).to_string());
+            println!("Zapisano ścieżkę w {}", cfg.display());
+            return lock;
+        }
+    }
+
+    DEFAULT_LOCKFILE.into()
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let origin = env::args()
         .nth(1)
         .unwrap_or_else(|| DEFAULT_ORIGIN.into());
     let origin = origin.trim_end_matches('/').to_string();
-    let lockfile = env::var("LOL_LOCKFILE").unwrap_or_else(|_| DEFAULT_LOCKFILE.into());
+    let lockfile = resolve_lockfile();
 
     let http = build_client(10)?;
     let status_http = build_client(2)?;

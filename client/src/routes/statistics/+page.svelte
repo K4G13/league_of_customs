@@ -1,8 +1,16 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { ArrowLeft, ExternalLink, Trophy } from '@lucide/svelte';
-	import { championIconUrl } from '#lib/assets.js';
+	import {
+		championClassIconUrl,
+		championIconUrl,
+		ROLE_LABELS,
+		ROLE_ORDER,
+		type GameRole,
+	} from '#lib/assets.js';
 	import { authState, getActiveMatches } from '#lib/auth.svelte.js';
-	import { getChampionName } from '#lib/champions.svelte.js';
+	import { championState, getChampionName } from '#lib/champions.svelte.js';
 	import {
 		average,
 		averagePerMinute,
@@ -18,6 +26,7 @@
 	} from '#lib/game-data.js';
 	import MatchDetailsDialog from '#lib/components/matches/MatchDetailsDialog.svelte';
 	import PlayerIdentity from '#lib/components/shared/PlayerIdentity.svelte';
+	import RoleRadarChart from '#lib/components/shared/RoleRadarChart.svelte';
 	import SearchInput from '#lib/components/shared/SearchInput.svelte';
 	import SearchableSelect, {
 		type SelectOption,
@@ -38,8 +47,18 @@
 	type RankingSortField = 'name' | 'place' | 'rating' | 'games' | 'winRate' | 'kda';
 	type ChampionSortField = 'champion' | 'games' | 'winRate' | 'kda';
 	type HistorySortField = 'date' | 'champion' | 'result' | 'kda' | 'cs' | 'gold' | 'dmg';
-
-	let selectedPlayerKey = $state<string>('');
+	const CHAMPION_CLASS_LABELS: Record<string, string> = {
+		Assassin: 'Zabójca',
+		Fighter: 'Wojownik',
+		Mage: 'Mag',
+		Marksman: 'Strzelec',
+		Support: 'Wsparcie',
+		Tank: 'Tank',
+	};
+	const selectedPlayerKey = $derived(
+		typeof page.params.player === 'string' ? page.params.player : '',
+	);
+	let selectedRole = $state('ALL');
 	let rankingSearch = $state('');
 	let championSearch = $state('');
 	let historySearch = $state('');
@@ -92,8 +111,55 @@
 	const selectedPlayer = $derived<RankedPlayer | null>(
 		ranking.find((player) => player.key === selectedPlayerKey) ?? null,
 	);
-	const selectedGames = $derived(selectedPlayer?.games ?? []);
+	const allSelectedGames = $derived(selectedPlayer?.games ?? []);
+	const roleCounts = $derived.by(() => {
+		const counts: Partial<Record<GameRole, number>> = {};
+		for (const game of allSelectedGames) {
+			const role = ROLE_ORDER.find((knownRole) => knownRole === game.player.role);
+			if (role) counts[role] = (counts[role] ?? 0) + 1;
+		}
+		return counts;
+	});
+	const selectedGames = $derived(
+		selectedRole === 'ALL'
+			? allSelectedGames
+			: allSelectedGames.filter((game) => game.player.role === selectedRole),
+	);
+	const roleFilterOptions = $derived<SelectOption<string>[]>([
+		{
+			value: 'ALL',
+			label: 'Wszystkie role',
+			description: `${allSelectedGames.length} gier`,
+		},
+		...ROLE_ORDER.filter((role) => (roleCounts[role] ?? 0) > 0).map((role) => ({
+			value: role,
+			label: ROLE_LABELS[role],
+			description: `${roleCounts[role]} gier`,
+		})),
+	]);
+	const championClassRows = $derived.by(() => {
+		const counts = new Map<string, number>();
+		for (const game of selectedGames) {
+			for (const tag of championState.byId[game.player.champ]?.tags ?? []) {
+				counts.set(tag, (counts.get(tag) ?? 0) + 1);
+			}
+		}
+		return [...counts.entries()].sort(
+			([a, countA], [b, countB]) =>
+				countB -
+					countA ||
+				(CHAMPION_CLASS_LABELS[a] ?? a).localeCompare(
+					CHAMPION_CLASS_LABELS[b] ?? b,
+					'pl-PL',
+				),
+		);
+	});
 	const selectedWins = $derived(selectedGames.filter((game) => game.player.win).length);
+
+	function selectPlayer(key: string) {
+		selectedRole = 'ALL';
+		void goto(`/statistics/${encodeURIComponent(key)}`);
+	}
 
 	const championRows = $derived.by(() => {
 		const map = new Map<number, PlayerGame[]>();
@@ -177,7 +243,13 @@
 	{#if selectedPlayer}
 		<div class="space-y-6">
 			<div class="flex flex-wrap items-center justify-between gap-3">
-				<Button size="sm" onclick={() => (selectedPlayerKey = '')}>
+				<Button
+					size="sm"
+					onclick={() => {
+						selectedRole = 'ALL';
+						void goto('/statistics');
+					}}
+				>
 					<ArrowLeft aria-hidden="true" />
 					Wróć do rankingu
 				</Button>
@@ -213,6 +285,60 @@
 						<div>
 							<p class="text-xs text-muted-foreground">Punkty</p>
 							<p class="font-semibold">{selectedPlayer.rating.toFixed(1)}</p>
+						</div>
+					</div>
+				</CardContent>
+			</Card>
+
+			<Card>
+				<CardHeader class="flex flex-row flex-wrap items-start justify-between gap-3">
+					<div class="space-y-1">
+						<CardTitle>Pozycje i styl gry</CardTitle>
+						<CardDescription>Rozkład rozegranych gier według pozycji.</CardDescription>
+					</div>
+					<div class="w-full sm:w-56">
+						<SearchableSelect
+							options={roleFilterOptions}
+							bind:value={selectedRole}
+							placeholder="Filtruj po roli"
+							ariaLabel="Filtruj statystyki po roli"
+						/>
+					</div>
+				</CardHeader>
+				<CardContent>
+					<div class="grid items-center gap-4 sm:grid-cols-2">
+						<RoleRadarChart
+							counts={roleCounts}
+							ariaLabel="Wykres radarowy udziału gier na poszczególnych pozycjach"
+						/>
+						<div class="space-y-3">
+							<div>
+								<p class="text-sm font-medium">Style championów</p>
+								<p class="text-xs text-muted-foreground">
+									Tagi championów w {selectedGames.length}
+									{selectedRole === 'ALL'
+										? 'grach'
+										: `grach na ${ROLE_LABELS[selectedRole] ?? selectedRole}`}.
+								</p>
+							</div>
+							<div class="flex flex-wrap gap-2">
+								{#each championClassRows as [tag, games] (tag)}
+									<Badge variant="secondary" class="gap-1.5">
+										{#if championClassIconUrl(tag)}
+											<img
+												src={championClassIconUrl(tag) ?? ''}
+												alt=""
+												class="size-4 object-contain"
+											/>
+										{/if}
+										{CHAMPION_CLASS_LABELS[tag] ?? tag} · {games}
+									</Badge>
+								{:else}
+									<p class="text-sm text-muted-foreground">
+										Brak danych o stylach championów.
+									</p>
+								{/each}
+							</div>
 						</div>
 					</div>
 				</CardContent>
@@ -713,7 +839,7 @@
 											<PlayerIdentity
 												{player}
 												members={authState.members}
-												onSelect={(key) => (selectedPlayerKey = key)}
+												onSelect={selectPlayer}
 											/>
 										</td>
 										<td class="px-3 py-2.5 text-right tabular-nums">

@@ -20,12 +20,14 @@ export interface MatchSquad {
 }
 
 export interface MatchSession {
+	key: string;
+	name: string | null;
 	date: number;
 	squads: MatchSquad[];
 	matchCount: number;
 }
 
-const SESSION_GAP_MS = 4 * 60 * 60 * 1000;
+export const SESSION_GAP_MS = 4 * 60 * 60 * 1000;
 const SQUAD_OVERLAP_MIN = 8;
 
 const collator = new Intl.Collator('pl-PL', { sensitivity: 'base' });
@@ -56,29 +58,42 @@ export function compareSquads(squad: MatchSquad, reference: MatchSquad): SquadDi
 	};
 }
 
-export function groupSessions(matches: readonly MatchSummary[]): MatchSession[] {
+function groupAutomaticSessions(matches: readonly MatchSummary[]): MatchSession[] {
 	const sessions: MatchSession[] = [];
 	let currentSession: MatchSession | null = null;
+	let currentSessionKeys: string[] = [];
 	let previousEnd = 0;
 
 	const chronological = [...matches].sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
 
 	for (const match of chronological) {
 		const matchDate = match.date ?? 0;
-		if (!currentSession || matchDate - previousEnd > SESSION_GAP_MS) {
+		const players = matchPlayers(match);
+		const keys = players.map((player) => player.key);
+		const overlapWithSession =
+			currentSessionKeys.length > 0 && keys.length > 0
+				? keys.filter((key) => currentSessionKeys.includes(key)).length
+				: SQUAD_OVERLAP_MIN;
+
+		if (
+			!currentSession ||
+			matchDate - previousEnd > SESSION_GAP_MS ||
+			overlapWithSession < SQUAD_OVERLAP_MIN
+		) {
 			currentSession = {
+				key: '',
+				name: null,
 				date: matchDate,
 				squads: [],
 				matchCount: 0,
 			};
+			currentSessionKeys = keys;
 			sessions.push(currentSession);
 		}
 
 		previousEnd = matchDate + (match.duration ?? 0) * 1000;
 		currentSession.matchCount += 1;
 
-		const players = matchPlayers(match);
-		const keys = players.map((player) => player.key);
 		const manualName = match.squad?.trim() || '';
 
 		let squad = manualName
@@ -106,6 +121,10 @@ export function groupSessions(matches: readonly MatchSummary[]): MatchSession[] 
 	}
 
 	for (const session of sessions) {
+		const firstMatch = session.squads
+			.flatMap((squad) => squad.matches)
+			.sort((a, b) => (a.date ?? 0) - (b.date ?? 0))[0];
+		session.key = `auto:${session.date}:${firstMatch?.id ?? ''}`;
 		let number = 0;
 		for (const squad of session.squads) {
 			if (squad.manual) continue;
@@ -117,4 +136,32 @@ export function groupSessions(matches: readonly MatchSummary[]): MatchSession[] 
 	}
 
 	return sessions.reverse();
+}
+
+export function groupSessions(matches: readonly MatchSummary[]): MatchSession[] {
+	const automaticMatches = matches.filter((match) => !match.seriesId);
+	const sessions = groupAutomaticSessions(automaticMatches);
+	const explicitMatches = new Map<string, MatchSummary[]>();
+
+	for (const match of matches) {
+		if (!match.seriesId) continue;
+		const group = explicitMatches.get(match.seriesId) ?? [];
+		group.push(match);
+		explicitMatches.set(match.seriesId, group);
+	}
+
+	for (const [key, groupMatches] of explicitMatches) {
+		const groupedSquads = groupAutomaticSessions(
+			groupMatches.map((match) => ({ ...match, seriesId: null })),
+		).flatMap((session) => session.squads);
+		sessions.push({
+			key,
+			name: groupMatches.find((match) => match.seriesName)?.seriesName ?? null,
+			date: Math.min(...groupMatches.map((match) => match.date ?? 0)),
+			squads: groupedSquads,
+			matchCount: groupMatches.length,
+		});
+	}
+
+	return sessions.sort((a, b) => b.date - a.date);
 }
