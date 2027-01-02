@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { UserMinus, UserPlus, Users } from '@lucide/svelte';
-	import { profileIconUrl } from '#lib/assets.js';
+	import { discordAvatarUrl, discordDefaultAvatarUrl, profileIconUrl } from '#lib/assets.js';
+	import { authState } from '#lib/auth.svelte.js';
 	import { championState } from '#lib/champions.svelte.js';
+	import { preferencesState } from '#lib/preferences.svelte.js';
 	import { compareSquads, type MatchSquad } from '#lib/sessions.js';
 
 	let {
@@ -18,6 +20,40 @@
 
 	const diff = $derived(compareTo ? compareSquads(squad, compareTo) : null);
 	const hasChanges = $derived(Boolean(diff && (diff.added.length > 0 || diff.removed.length > 0)));
+
+	function playerInfo(player: { key: string; name: string; avatar: number | null }) {
+		const member = authState.members.find(
+			(m) => m.puuid === player.key || m.id === player.key || m.nick === player.name,
+		);
+		const icon = profileIconUrl(championState.version, player.avatar);
+		const discord =
+			member?.id && member.discordAvatar
+				? discordAvatarUrl(member.id, member.discordAvatar)
+				: member?.avatarUrl && !member.avatarUrl.includes('/embed/avatars/')
+					? member.avatarUrl
+					: discordDefaultAvatarUrl(member?.id);
+
+		const mode = preferencesState.playerDisplayMode;
+		const src =
+			mode === 'league'
+				? (icon ?? discord)
+				: mode === 'discord'
+					? discord
+					: member?.id
+						? discord
+						: (icon ?? discord);
+
+		const nick =
+			mode === 'discord'
+				? (member?.nick || player.name)
+				: mode === 'league'
+					? player.name
+					: member?.nick && member.nick !== player.name
+						? `${member.nick} (${player.name})`
+						: player.name;
+
+		return { src, nick };
+	}
 </script>
 
 <div
@@ -37,13 +73,24 @@
 		<span class="text-foreground">{squad.name}</span>
 		<span>·</span>
 		<span>{matchCountLabel}</span>
+		<div class="ml-1 flex -space-x-1.5">
+			{#each squad.players as player (player.key)}
+				{@const info = playerInfo(player)}
+				<img
+					src={info.src}
+					alt={info.nick}
+					title={info.nick}
+					class="size-5 rounded-full border border-background object-cover"
+				/>
+			{/each}
+		</div>
 	</button>
 
 	{#if open}
 		<div
 			id={`squad-popover-${squad.name}`}
 			role="tooltip"
-			class="absolute top-full left-0 z-40 w-80 pt-2"
+			class="absolute top-full left-0 z-40 w-120 pt-2"
 		>
 			<div class="rounded-lg border bg-popover p-3 text-popover-foreground shadow-md">
 				<header class="mb-2.5 flex items-center justify-between gap-2 border-b pb-2">
@@ -55,22 +102,14 @@
 
 				<ul class="grid grid-cols-2 gap-1.5">
 					{#each squad.players as player (player.key)}
+						{@const info = playerInfo(player)}
 						<li class="flex min-w-0 items-center gap-1.5 text-xs">
-							{#if profileIconUrl(championState.version, player.avatar)}
-								<img
-									src={profileIconUrl(championState.version, player.avatar)}
-									alt=""
-									class="size-5 shrink-0 rounded-full border object-cover"
-								/>
-							{:else}
-								<span
-									class="flex size-5 shrink-0 items-center justify-center rounded-full border bg-muted text-[10px] font-semibold"
-									aria-hidden="true"
-								>
-									{player.name.charAt(0).toUpperCase()}
-								</span>
-							{/if}
-							<span class="truncate">{player.name}</span>
+							<img
+								src={info.src}
+								alt=""
+								class="size-5 shrink-0 rounded-full border object-cover"
+							/>
+							<span class="truncate">{info.nick}</span>
 						</li>
 					{/each}
 				</ul>

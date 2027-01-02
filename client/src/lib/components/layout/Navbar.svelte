@@ -73,7 +73,7 @@
 					aria-label={item.label}
 					aria-current={currentPath === item.href ? 'page' : undefined}
 				>
-					<item.icon aria-hidden="true" />
+					<!-- <item.icon aria-hidden="true" /> -->
 					<span class="hidden lg:inline">{item.label}</span>
 				</Button>
 			{/each}

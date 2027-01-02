@@ -4,6 +4,7 @@
 		ArrowUp,
 		Crown,
 		Layers,
+		Lock,
 		RotateCcw,
 		Shuffle,
 		UserPlus,
@@ -869,14 +870,14 @@
 				class="min-h-10 rounded-lg px-3 py-2 text-xs data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm sm:text-sm"
 			>
 				Wybór graczy
-				<Badge variant="secondary">{selectedPlayers.length}/10</Badge>
 			</Tabs.Trigger>
 			<Tabs.Trigger
 				value="teams"
 				disabled={selectedPlayers.length !== 10}
 				class="min-h-10 rounded-lg px-3 py-2 text-xs data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-sm sm:text-sm"
-			>
-				Przydział drużyn
+			>			
+				{#if selectedPlayers.length !== 10}	 <Lock/> {/if}
+				Przydział drużyn 
 			</Tabs.Trigger>
 		</Tabs.List>
 	</Tabs.Root>

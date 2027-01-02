@@ -125,28 +125,15 @@
 				)}
 				aria-label={blueWon ? 'Drużyna niebieska — wygrana' : 'Drużyna niebieska — przegrana'}
 			>
-				<div class="flex items-center gap-1.5">
+				<div class="flex items-center gap-1">
 					{#each blueTeam as player (player.pid)}
-						<div class="relative">
-							<img
-								src={championIconUrl(player.champ)}
-								alt={getChampionName(player.champ)}
-								title={`${getChampionName(player.champ)} — ${player.name}`}
-								loading="lazy"
-								class="size-8 rounded-md border object-cover"
-							/>
-							<div class="absolute -top-1.5 -right-1.5 flex -space-x-1">
-								{#each playerAvatarSources(player) as avatarSrc (avatarSrc)}
-									<img
-										src={avatarSrc}
-										alt={player.name}
-										title={player.name}
-										loading="lazy"
-										class="size-4 rounded-full border bg-background object-cover shadow-xs"
-									/>
-								{/each}
-							</div>
-						</div>
+						<img
+							src={championIconUrl(player.champ)}
+							alt={getChampionName(player.champ)}
+							title={`${getChampionName(player.champ)} — ${player.name}`}
+							loading="lazy"
+							class="size-9 rounded-md border object-cover"
+						/>
 					{/each}
 				</div>
 			</div>
@@ -164,28 +151,15 @@
 				)}
 				aria-label={redWon ? 'Drużyna czerwona — wygrana' : 'Drużyna czerwona — przegrana'}
 			>
-				<div class="flex items-center gap-1.5">
+				<div class="flex items-center gap-1">
 					{#each redTeam as player (player.pid)}
-						<div class="relative">
-							<img
-								src={championIconUrl(player.champ)}
-								alt={getChampionName(player.champ)}
-								title={`${getChampionName(player.champ)} — ${player.name}`}
-								loading="lazy"
-								class="size-8 rounded-md border object-cover"
-							/>
-							<div class="absolute -top-1.5 -right-1.5 flex -space-x-1">
-								{#each playerAvatarSources(player) as avatarSrc (avatarSrc)}
-									<img
-										src={avatarSrc}
-										alt={player.name}
-										title={player.name}
-										loading="lazy"
-										class="size-4 rounded-full border bg-background object-cover shadow-xs"
-									/>
-								{/each}
-							</div>
-						</div>
+						<img
+							src={championIconUrl(player.champ)}
+							alt={getChampionName(player.champ)}
+							title={`${getChampionName(player.champ)} — ${player.name}`}
+							loading="lazy"
+							class="size-9 rounded-md border object-cover"
+						/>
 					{/each}
 				</div>
 			</div>
